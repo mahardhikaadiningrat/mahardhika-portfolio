@@ -1,7 +1,26 @@
 import type { APIRoute } from 'astro';
 import { sql } from '../../lib/db';
+import { isAdminAuthorized } from '../../lib/auth';
 
-export const GET: APIRoute = async () => {
+export const prerender = false;
+
+export const GET: APIRoute = async ({ request, cookies }) => {
+  // Endpoint ini hanya boleh dijalankan di environment development
+  if (import.meta.env.PROD) {
+    return new Response(
+      JSON.stringify({ error: 'Endpoint seed tidak tersedia di production.' }),
+      { status: 403, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+
+  // Tetap memerlukan autentikasi admin meski di development
+  if (!isAdminAuthorized(request, cookies)) {
+    return new Response(
+      JSON.stringify({ error: 'Unauthorized' }),
+      { status: 401, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
+
   try {
     await sql`
       CREATE TABLE IF NOT EXISTS careers (
@@ -107,6 +126,7 @@ export const GET: APIRoute = async () => {
 
     return new Response(JSON.stringify({ ok: true, message: 'Data berhasil masuk ke database!' }), { status: 200 });
   } catch (err: any) {
-    return new Response(JSON.stringify({ ok: false, error: err?.message || String(err) }), { status: 500 });
+    console.error('[API Seed] Error:', err);
+    return new Response(JSON.stringify({ ok: false, error: 'Gagal menjalankan seed database.' }), { status: 500 });
   }
 };

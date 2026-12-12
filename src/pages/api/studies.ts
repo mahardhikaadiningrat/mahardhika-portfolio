@@ -9,7 +9,8 @@ export const GET: APIRoute = async () => {
     const studies = await sql`SELECT * FROM case_studies ORDER BY created_at DESC`;
     return new Response(JSON.stringify(studies), { status: 200 });
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: err?.message || 'Gagal memuat studi kasus.' }), {
+    console.error('[API Studies] GET Error:', err?.message);
+    return new Response(JSON.stringify({ error: 'Gagal memuat studi kasus.' }), {
       status: 500,
     });
   }
@@ -97,7 +98,8 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
     return new Response(JSON.stringify({ ok: true }), { status: 200 });
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: err?.message || 'Gagal menyimpan studi kasus.' }), {
+    console.error('[API Studies] POST Error:', err?.message);
+    return new Response(JSON.stringify({ error: 'Gagal menyimpan studi kasus.' }), {
       status: 500,
     });
   }
@@ -125,7 +127,8 @@ export const DELETE: APIRoute = async ({ request, cookies, url }) => {
     await sql`DELETE FROM case_studies WHERE id = ${id}`;
     return new Response(JSON.stringify({ ok: true }), { status: 200 });
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: err?.message || 'Gagal menghapus studi kasus.' }), {
+    console.error('[API Studies] DELETE Error:', err?.message);
+    return new Response(JSON.stringify({ error: 'Gagal menghapus studi kasus.' }), {
       status: 500,
     });
   }

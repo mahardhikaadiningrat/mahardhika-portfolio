@@ -110,6 +110,7 @@ const studies = isAuthenticated
               const res = await fetch('/api/auth', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
+                credentials: 'same-origin',
                 body: JSON.stringify({ username, password }),
               });
               const data = await res.json();
@@ -118,7 +119,6 @@ const studies = isAuthenticated
                 throw new Error(data.error || 'Login gagal. Periksa kembali kredensial Anda.');
               }
 
-              sessionStorage.setItem('admin_pwd', password);
               window.location.reload();
             } catch (err) {
               loginError.textContent = err.message;
@@ -354,8 +354,7 @@ const studies = isAuthenticated
 
         <script is:inline>
           document.getElementById('logout-btn')?.addEventListener('click', async () => {
-            sessionStorage.removeItem('admin_pwd');
-            await fetch('/api/auth', { method: 'DELETE' });
+            await fetch('/api/auth', { method: 'DELETE', credentials: 'same-origin' });
             window.location.reload();
           });
 
@@ -414,7 +413,7 @@ const studies = isAuthenticated
                     Slide #${idx + 1}
                   </span>
                 </div>
-                <input type="text" value="${p.caption || ''}" placeholder="Caption slide ${idx + 1}..." class="photo-cap w-full text-[11px] px-2 py-1 border border-slate-200 rounded" data-idx="${idx}" />
+                <input type="text" placeholder="Caption slide ${idx + 1}..." class="photo-cap w-full text-[11px] px-2 py-1 border border-slate-200 rounded" data-idx="${idx}" />
                 <div class="flex items-center justify-between pt-0.5">
                   <div class="flex items-center gap-1">
                     <button type="button" class="move-left px-2 py-0.5 text-[11px] font-bold rounded bg-slate-100 hover:bg-slate-200 disabled:opacity-40 cursor-pointer" data-idx="${idx}" ${idx === 0 ? 'disabled' : ''}>←</button>
@@ -423,6 +422,8 @@ const studies = isAuthenticated
                   <button type="button" class="remove-photo text-[11px] text-red-600 font-semibold cursor-pointer" data-idx="${idx}">Hapus</button>
                 </div>
               `;
+              const capInput = box.querySelector('.photo-cap');
+              if (capInput) capInput.value = p.caption || '';
               photosPreview.appendChild(box);
             });
 
@@ -457,13 +458,9 @@ const studies = isAuthenticated
             });
           }
 
-          function getAuthHeaders(isJson = true) {
-            const pwd = sessionStorage.getItem('admin_pwd') || '';
-            const headers = {};
-            if (pwd) headers['x-admin-password'] = pwd;
-            if (isJson) headers['Content-Type'] = 'application/json';
-            return headers;
-          }
+          // Auth: semua request menggunakan cookie httpOnly via credentials: 'same-origin'
+          // Tidak ada password yang disimpan di client-side storage
+          function getJsonHeaders() { return { 'Content-Type': 'application/json' }; }
 
           document.querySelectorAll('.edit-study-btn').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -507,7 +504,7 @@ const studies = isAuthenticated
                   fd.append('file', file);
                   const upRes = await fetch('/api/upload', {
                     method: 'POST',
-                    headers: getAuthHeaders(false),
+                    headers: {},
                     credentials: 'same-origin',
                     body: fd,
                   });
@@ -533,7 +530,7 @@ const studies = isAuthenticated
 
               const res = await fetch('/api/studies', {
                 method: 'POST',
-                headers: getAuthHeaders(true),
+                headers: getJsonHeaders(),
                 credentials: 'same-origin',
                 body: JSON.stringify(payload),
               });
@@ -556,7 +553,7 @@ const studies = isAuthenticated
               const id = btn.dataset.id;
               const res = await fetch(`/api/studies?id=${encodeURIComponent(id)}`, {
                 method: 'DELETE',
-                headers: getAuthHeaders(true),
+                headers: getJsonHeaders(),
                 credentials: 'same-origin',
                 body: JSON.stringify({ id }),
               });
@@ -602,7 +599,7 @@ const studies = isAuthenticated
 
             const res = await fetch('/api/careers', {
               method: 'POST',
-              headers: getAuthHeaders(true),
+              headers: getJsonHeaders(),
               credentials: 'same-origin',
               body: JSON.stringify(payload),
             });
@@ -621,7 +618,7 @@ const studies = isAuthenticated
               const id = btn.dataset.id;
               const res = await fetch(`/api/careers?id=${encodeURIComponent(id)}`, {
                 method: 'DELETE',
-                headers: getAuthHeaders(true),
+                headers: getJsonHeaders(),
                 credentials: 'same-origin',
                 body: JSON.stringify({ id }),
               });

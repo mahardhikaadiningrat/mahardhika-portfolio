@@ -1,7 +1,7 @@
 ---
 import '../../styles/global.css';
 import { sql } from '../../lib/db';
-import { getActiveLang, getTranslatedCareer, getTranslatedStudy } from '../../lib/translator';
+import { getActiveLang, getTranslatedCareer, getTranslatedStudiesBatch } from '../../lib/translator';
 
 export const prerender = false;
 
@@ -25,7 +25,7 @@ const rawStudies = await sql`
 `;
 
 const studies = isEn
-  ? await Promise.all(rawStudies.map((s: any) => getTranslatedStudy(s)))
+  ? await getTranslatedStudiesBatch(rawStudies)
   : rawStudies;
 
 const milestones: string[] = Array.isArray(career.milestones) ? career.milestones : [];

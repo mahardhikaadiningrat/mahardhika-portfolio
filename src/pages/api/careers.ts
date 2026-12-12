@@ -1,22 +1,8 @@
 import type { APIRoute } from 'astro';
 import { sql } from '../../lib/db';
-import { createSessionToken, getAdminCredentials } from './auth';
+import { isAdminAuthorized } from '../../lib/auth';
 
 export const prerender = false;
-
-function isAuthorized(request: Request, cookies: any): boolean {
-  const { validUser, validPass } = getAdminCredentials();
-  if (!validPass) return false;
-
-  const expectedToken = createSessionToken(validUser, validPass);
-  const sessionCookie = cookies.get('admin_session')?.value;
-  if (sessionCookie && sessionCookie === expectedToken) {
-    return true;
-  }
-
-  const headerPwd = request.headers.get('x-admin-password') || '';
-  return headerPwd === validPass;
-}
 
 function normalizeMilestones(raw: unknown): string[] {
   if (Array.isArray(raw)) {
@@ -59,7 +45,7 @@ export const GET: APIRoute = async () => {
 };
 
 export const POST: APIRoute = async ({ request, cookies }) => {
-  if (!isAuthorized(request, cookies)) {
+  if (!isAdminAuthorized(request, cookies)) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },
@@ -100,9 +86,19 @@ export const POST: APIRoute = async ({ request, cookies }) => {
         headers: { 'Content-Type': 'application/json' },
       });
     } else {
+      const baseSlug = String(company)
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '');
+      const newId = baseSlug ? `${baseSlug}-${Date.now().toString(36)}` : crypto.randomUUID();
+
       const created = await sql`
-        INSERT INTO careers (company, role, period, summary, milestones, sort_order)
+        INSERT INTO careers (id, company, role, period, summary, milestones, sort_order)
         VALUES (
+          ${newId},
           ${String(company).trim()},
           ${String(role).trim()},
           ${String(period).trim()},
@@ -127,7 +123,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 };
 
 export const DELETE: APIRoute = async ({ request, cookies, url }) => {
-  if (!isAuthorized(request, cookies)) {
+  if (!isAdminAuthorized(request, cookies)) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },

@@ -15,7 +15,7 @@ async function generateTranslation(prompt: string, timeoutMs = 20000) {
   const apiKey = getApiKey();
   if (!apiKey) throw new Error('GEMINI_API_KEY tidak ditemukan di file .env');
 
-  const models = ['gemini-3.8-flash', 'gemini-3-flash-preview', 'gemini-flash-latest'];
+  const models = ['gemini-3-flash-preview', 'gemini-flash-latest'];
   let lastError = '';
 
   for (const model of models) {

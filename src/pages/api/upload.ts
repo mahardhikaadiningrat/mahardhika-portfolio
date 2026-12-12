@@ -1,23 +1,14 @@
 import type { APIRoute } from 'astro';
 import { put } from '@vercel/blob';
-import { createSessionToken, getAdminCredentials } from './auth';
+import { isAdminAuthorized } from '../../lib/auth';
 
 export const prerender = false;
 
-function isAuthorized(request: Request, cookies: any): boolean {
-  const { validUser, validPass } = getAdminCredentials();
-  if (!validPass) return false;
-
-  const expectedToken = createSessionToken(validUser, validPass);
-  const sessionCookie = cookies.get('admin_session')?.value;
-  if (sessionCookie && sessionCookie === expectedToken) return true;
-
-  const headerPwd = request.headers.get('x-admin-password') || '';
-  return headerPwd === validPass;
-}
+const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'];
+const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 export const POST: APIRoute = async ({ request, cookies }) => {
-  if (!isAuthorized(request, cookies)) {
+  if (!isAdminAuthorized(request, cookies)) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401,
       headers: { 'Content-Type': 'application/json' },
@@ -52,6 +43,24 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       });
     }
 
+    // Validasi tipe MIME di server (tidak bisa di-bypass dari HTML)
+    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+      return new Response(
+        JSON.stringify({
+          error: `Tipe file tidak didukung (${file.type}). Hanya JPEG, PNG, WebP, GIF, AVIF.`,
+        }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Batasi ukuran file maks 5 MB
+    if (file.size > MAX_FILE_SIZE_BYTES) {
+      return new Response(
+        JSON.stringify({ error: 'Ukuran file melebihi batas 5 MB.' }),
+        { status: 400, headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
     const safeName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
     const blob = await put(`portfolio/${safeName}`, file, {
       access: 'public',
@@ -65,7 +74,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   } catch (err: any) {
     console.error('[API Upload] Error:', err);
     return new Response(
-      JSON.stringify({ error: err?.message || 'Gagal mengunggah gambar ke Vercel Blob' }),
+      JSON.stringify({ error: 'Gagal mengunggah gambar.' }),
       { status: 500, headers: { 'Content-Type': 'application/json' } }
     );
   }

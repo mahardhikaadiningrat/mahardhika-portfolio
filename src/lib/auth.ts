@@ -10,6 +10,6 @@ export function isAdminAuthorized(request: Request, cookies: AstroCookies): bool
     return true;
   }
 
-  const headerPass = request.headers.get('x-admin-password');
-  return headerPass === validPass;
+  // Header fallback dihapus — autentikasi hanya via httpOnly cookie
+  return false;
 }
