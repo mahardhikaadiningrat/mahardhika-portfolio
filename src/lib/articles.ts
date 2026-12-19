@@ -141,14 +141,6 @@ function formatInline(text: string): string {
 }
 
 function formatListItemContent(rawText: string): string {
-  const colonIdx = rawText.indexOf(':');
-  if (colonIdx > 2 && colonIdx <= 65 && !rawText.slice(0, colonIdx).includes('http')) {
-    const label = rawText.slice(0, colonIdx).trim();
-    const rest = rawText.slice(colonIdx + 1).trim();
-    if (label && rest) {
-      return `<strong class="font-bold text-slate-900">${formatInline(label)}:</strong> <span class="text-slate-700">${formatInline(rest)}</span>`;
-    }
-  }
   return `<span class="text-slate-700">${formatInline(rawText)}</span>`;
 }
 
@@ -175,6 +167,7 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
   let listType: 'ul' | 'ol' | null = null;
   let olCounter = 0;
   let headingIdx = 0;
+  let inFaqSection = false;
 
   const closeList = () => {
     if (listType) {
@@ -183,6 +176,8 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
       olCounter = 0;
     }
   };
+
+  const isFaqHeading = (text: string) => /\b(faq|pertanyaan yang sering dicari)\b/i.test(text);
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
@@ -198,6 +193,7 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
 
     if (line === '---' || line === '***') {
       closeList();
+      inFaqSection = false;
       html.push('<hr class="my-8 border-slate-200" />');
     } else if (line.startsWith('### ')) {
       closeList();
@@ -206,16 +202,48 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
       const id = slugifyHeading(text, headingIdx);
       headings.push({ id, text, level: 3 });
       html.push(
-        `<h3 id="${id}" class="scroll-mt-24 text-xl sm:text-2xl font-bold text-slate-900 mt-9 mb-3 flex items-center gap-2.5 tracking-tight"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span><span>${formatInline(text)}</span></h3>`
+        `<h3 id="${id}" class="scroll-mt-24 text-lg sm:text-xl font-bold text-slate-900 mt-8 mb-3 flex items-center gap-2.5 tracking-tight"><span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><span>${formatInline(text)}</span></h3>`
       );
     } else if (line.startsWith('## ')) {
       closeList();
       headingIdx += 1;
       const text = line.slice(3).trim();
+      inFaqSection = isFaqHeading(text);
       const id = slugifyHeading(text, headingIdx);
       headings.push({ id, text, level: 2 });
       html.push(
-        `<h2 id="${id}" class="scroll-mt-24 text-2xl sm:text-3xl font-extrabold text-slate-900 mt-12 mb-4 pb-3 border-b-2 border-emerald-500/25 tracking-tight leading-snug"><span class="border-l-4 border-emerald-600 pl-3.5 block">${formatInline(text)}</span></h2>`
+        `<h2 id="${id}" class="scroll-mt-24 text-2xl sm:text-3xl font-bold text-slate-900 mt-12 mb-4 pb-3 border-b-2 border-emerald-500/25 tracking-tight leading-snug"><span class="border-l-4 border-emerald-600 pl-3.5 block">${formatInline(text)}</span></h2>`
+      );
+    } else if (inFaqSection && line.endsWith('?') && line.length <= 140) {
+      closeList();
+      // Collect following non-empty answer line(s) until next question or heading
+      const answerLines: string[] = [];
+      let j = i + 1;
+      while (j < lines.length) {
+        const candidate = lines[j].trim();
+        if (!candidate) {
+          j++;
+          continue;
+        }
+        if (
+          candidate.endsWith('?') ||
+          candidate.startsWith('## ') ||
+          candidate.startsWith('### ') ||
+          isImplicitHeading(candidate, lines[j + 1])
+        ) {
+          break;
+        }
+        answerLines.push(candidate);
+        j++;
+        // Usually 1 paragraph per FAQ answer
+        break;
+      }
+      i = j - 1;
+      const answerHtml = answerLines.length
+        ? `<div class="px-4 pb-4 pt-2 text-sm sm:text-base text-slate-600 leading-relaxed border-t border-slate-200/70">${answerLines.map((a) => `<p class="my-1">${formatInline(a)}</p>`).join('')}</div>`
+        : '';
+      html.push(
+        `<details class="group rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-white hover:border-emerald-300 transition-colors my-3" open><summary class="px-4 py-3.5 text-base font-normal text-slate-900 cursor-pointer list-none flex items-center justify-between gap-3"><span>${formatInline(line)}</span><span class="text-emerald-600 text-xs shrink-0 group-open:rotate-180 transition-transform">▾</span></summary>${answerHtml}</details>`
       );
     } else if (bulletMatch) {
       if (listType !== 'ul') {
@@ -236,7 +264,7 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
       olCounter += 1;
       const numLabel = String(olCounter).padStart(2, '0');
       html.push(
-        `<li class="group rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-emerald-300 hover:shadow-xs transition-all px-4 py-3.5 flex items-start gap-3.5 leading-relaxed"><span class="mt-0.5 w-7 h-7 rounded-lg bg-emerald-600/10 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition-colors text-xs font-bold flex items-center justify-center shrink-0">${numLabel}</span><div class="min-w-0 flex-1">${formatListItemContent(orderedMatch[2])}</div></li>`
+        `<li class="group rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-emerald-300 hover:shadow-xs transition-all px-4 py-3.5 flex items-start gap-3.5 leading-relaxed"><span class="mt-0.5 w-7 h-7 rounded-lg bg-emerald-600/10 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition-colors text-xs font-normal flex items-center justify-center shrink-0">${numLabel}</span><div class="min-w-0 flex-1">${formatListItemContent(orderedMatch[2])}</div></li>`
       );
     } else if (line.startsWith('> ')) {
       closeList();
@@ -245,15 +273,16 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
       );
     } else if (isImplicitHeading(line, nextLine)) {
       closeList();
+      inFaqSection = isFaqHeading(line);
       headingIdx += 1;
       const id = slugifyHeading(line, headingIdx);
       headings.push({ id, text: line, level: 2 });
       html.push(
-        `<h2 id="${id}" class="scroll-mt-24 text-2xl sm:text-3xl font-extrabold text-slate-900 mt-12 mb-4 pb-3 border-b-2 border-emerald-500/25 tracking-tight leading-snug"><span class="border-l-4 border-emerald-600 pl-3.5 block">${formatInline(line)}</span></h2>`
+        `<h2 id="${id}" class="scroll-mt-24 text-2xl sm:text-3xl font-bold text-slate-900 mt-12 mb-4 pb-3 border-b-2 border-emerald-500/25 tracking-tight leading-snug"><span class="border-l-4 border-emerald-600 pl-3.5 block">${formatInline(line)}</span></h2>`
       );
     } else if (line.endsWith(':')) {
       closeList();
-      html.push(`<p class="text-slate-800 font-medium leading-[1.8] mt-6 mb-2">${formatInline(line)}</p>`);
+      html.push(`<p class="text-slate-700 leading-[1.8] mt-6 mb-2">${formatInline(line)}</p>`);
     } else {
       closeList();
       html.push(`<p class="text-slate-700 leading-[1.8] my-4">${formatInline(line)}</p>`);
