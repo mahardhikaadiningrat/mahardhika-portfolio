@@ -1,7 +1,12 @@
 import { defineMiddleware } from 'astro:middleware';
 
-export const onRequest = defineMiddleware(async (_context, next) => {
+export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
+
+  const pathname = context.url.pathname;
+  if (pathname.startsWith('/portfolio') || pathname.startsWith('/admin')) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow');
+  }
 
   // HTTP Security Headers
   response.headers.set('X-Content-Type-Options', 'nosniff');

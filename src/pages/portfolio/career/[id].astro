@@ -1,7 +1,7 @@
 ---
-import '../../styles/global.css';
-import { sql } from '../../lib/db';
-import { getActiveLang, getTranslatedCareer, getTranslatedStudiesBatch } from '../../lib/translator';
+import '../../../styles/global.css';
+import { sql } from '../../../lib/db';
+import { getActiveLang, getTranslatedCareer, getTranslatedStudiesBatch } from '../../../lib/translator';
 
 export const prerender = false;
 
@@ -13,7 +13,7 @@ const careerRows = await sql`SELECT * FROM careers WHERE id = ${id} LIMIT 1`;
 const rawCareer = careerRows[0];
 
 if (!rawCareer) {
-  return Astro.redirect(`/?lang=${lang}`);
+  return Astro.redirect(`/portfolio?lang=${lang}`);
 }
 
 const career = isEn ? await getTranslatedCareer(rawCareer) : rawCareer;
@@ -57,6 +57,7 @@ const t = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{career.company} — {career.role} | Mahardhika Adiningrat</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content={career.summary} />
     <meta property="og:type" content="profile" />
     <meta property="og:title" content={`${career.company} — ${career.role} | Mahardhika Adiningrat`} />
@@ -65,7 +66,7 @@ const t = {
   <body class="bg-slate-50 text-slate-900 antialiased">
     <header class="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-40">
       <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <a href={`/?lang=${lang}`} class="gsap-logo inline-flex items-center gap-2.5 group" aria-label="Mahardhika Adiningrat Home">
+        <a href={`/portfolio?lang=${lang}`} class="gsap-logo inline-flex items-center gap-2.5 group" aria-label="Mahardhika Adiningrat Home">
           <span class="w-9 h-9 rounded-xl bg-slate-900 text-white font-bold text-sm tracking-wider flex items-center justify-center shadow-xs group-hover:bg-emerald-600">
             MA
           </span>
@@ -80,13 +81,13 @@ const t = {
           <!-- Language Switcher Desktop -->
           <div class="gsap-nav inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-bold">
             <a
-              href={`/career/${id}?lang=id`}
+              href={`/portfolio/career/${id}?lang=id`}
               class={`px-2 py-1 rounded-md transition-colors ${!isEn ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
             >
               ID
             </a>
             <a
-              href={`/career/${id}?lang=en`}
+              href={`/portfolio/career/${id}?lang=en`}
               class={`px-2 py-1 rounded-md transition-colors ${isEn ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
             >
               EN
@@ -108,13 +109,13 @@ const t = {
         <div class="flex md:hidden items-center gap-2">
           <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
             <a
-              href={`/career/${id}?lang=id`}
+              href={`/portfolio/career/${id}?lang=id`}
               class={`px-2 py-1 rounded-md ${!isEn ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'}`}
             >
               ID
             </a>
             <a
-              href={`/career/${id}?lang=en`}
+              href={`/portfolio/career/${id}?lang=en`}
               class={`px-2 py-1 rounded-md ${isEn ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'}`}
             >
               EN
@@ -223,7 +224,7 @@ const t = {
           <div class="grid md:grid-cols-2 gap-6">
             {studies.map((s: any) => (
               <a
-                href={`/study/${s.slug}?lang=${lang}`}
+                href={`/portfolio/${s.slug}?lang=${lang}`}
                 class="reveal-card gsap-hover-card group p-6 rounded-2xl bg-white border border-slate-200 hover:border-emerald-500 shadow-xs space-y-4 block"
               >
                 <div class="flex flex-wrap gap-1.5">
@@ -271,7 +272,7 @@ const t = {
     <script>
       import gsap from 'gsap';
       import { ScrollTrigger } from 'gsap/ScrollTrigger';
-      import { initSmoothScroll } from '../../scripts/smooth-scroll';
+      import { initSmoothScroll } from '../../../scripts/smooth-scroll';
 
       gsap.registerPlugin(ScrollTrigger);
 

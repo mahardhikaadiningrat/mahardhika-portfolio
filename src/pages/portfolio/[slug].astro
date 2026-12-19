@@ -15,7 +15,7 @@ const rows = await sql`SELECT * FROM case_studies WHERE slug = ${decodedSlug} LI
 const rawStudy = rows[0];
 
 if (!rawStudy) {
-  return Astro.redirect(`/?lang=${lang}`);
+  return Astro.redirect(`/portfolio?lang=${lang}`);
 }
 
 const study = isEn ? await getTranslatedStudy(rawStudy) : rawStudy;
@@ -86,6 +86,7 @@ const t = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{study.title} — Mahardhika Adiningrat</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="robots" content="noindex, nofollow" />
     <meta name="description" content={study.subtitle || study.challenge || study.title} />
     <meta property="og:type" content="article" />
     <meta property="og:title" content={`${study.title} — Mahardhika Adiningrat`} />
@@ -94,7 +95,7 @@ const t = {
   <body class="bg-slate-50 text-slate-900 antialiased">
     <header class="border-b border-slate-200 bg-white/95 backdrop-blur sticky top-0 z-40">
       <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
-        <a href={`/?lang=${lang}`} class="gsap-logo inline-flex items-center gap-2.5 group" aria-label="Mahardhika Adiningrat Home">
+        <a href={`/portfolio?lang=${lang}`} class="gsap-logo inline-flex items-center gap-2.5 group" aria-label="Mahardhika Adiningrat Home">
           <span class="w-9 h-9 rounded-xl bg-slate-900 text-white font-bold text-sm tracking-wider flex items-center justify-center shadow-xs group-hover:bg-emerald-600">
             MA
           </span>
@@ -109,13 +110,13 @@ const t = {
           <!-- Language Switcher Desktop -->
           <div class="gsap-nav inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-bold">
             <a
-              href={`/study/${encodeURIComponent(decodedSlug)}?lang=id`}
+              href={`/portfolio/${encodeURIComponent(decodedSlug)}?lang=id`}
               class={`px-2 py-1 rounded-md transition-colors ${!isEn ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
             >
               ID
             </a>
             <a
-              href={`/study/${encodeURIComponent(decodedSlug)}?lang=en`}
+              href={`/portfolio/${encodeURIComponent(decodedSlug)}?lang=en`}
               class={`px-2 py-1 rounded-md transition-colors ${isEn ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
             >
               EN
@@ -137,13 +138,13 @@ const t = {
         <div class="flex md:hidden items-center gap-2">
           <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-bold">
             <a
-              href={`/study/${encodeURIComponent(decodedSlug)}?lang=id`}
+              href={`/portfolio/${encodeURIComponent(decodedSlug)}?lang=id`}
               class={`px-2 py-1 rounded-md ${!isEn ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'}`}
             >
               ID
             </a>
             <a
-              href={`/study/${encodeURIComponent(decodedSlug)}?lang=en`}
+              href={`/portfolio/${encodeURIComponent(decodedSlug)}?lang=en`}
               class={`px-2 py-1 rounded-md ${isEn ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'}`}
             >
               EN
@@ -198,11 +199,11 @@ const t = {
       <!-- Breadcrumb & Header Case Study -->
       <section class="space-y-5">
         <div class="hero-item flex flex-wrap items-center gap-2 text-xs text-slate-500">
-          <a href={`/?lang=${lang}`} class="hover:text-slate-900 font-medium">{t.backPortfolio}</a>
+          <a href={`/portfolio?lang=${lang}`} class="hover:text-slate-900 font-medium">{t.backPortfolio}</a>
           {career && (
             <>
               <span>/</span>
-              <a href={`/career/${career.id}?lang=${lang}`} class="text-emerald-600 font-semibold hover:underline">
+              <a href={`/portfolio/career/${career.id}?lang=${lang}`} class="text-emerald-600 font-semibold hover:underline">
                 {career.company}
               </a>
             </>

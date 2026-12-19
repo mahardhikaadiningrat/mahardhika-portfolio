@@ -1,0 +1,84 @@
+---
+export interface Props {
+  lang: 'id' | 'en';
+}
+
+const { lang } = Astro.props;
+const isEn = lang === 'en';
+const year = new Date().getFullYear();
+
+const topics = ['Digital Marketing', 'Web Dev', 'SEO', 'GEO', 'AI'];
+---
+
+<footer class="border-t border-slate-200 bg-white mt-20">
+  <div class="max-w-5xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
+    <div class="space-y-3">
+      <div class="flex items-center gap-2.5">
+        <span class="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-xs flex items-center justify-center">
+          MA
+        </span>
+        <span class="font-bold text-slate-900 text-sm">Mahardhika Adiningrat</span>
+      </div>
+      <p class="text-xs text-slate-500 leading-relaxed max-w-xs">
+        {isEn
+          ? 'Personal publication sharing practical notes, news, and experiments on Digital Marketing, Web Dev, SEO, GEO, and AI.'
+          : 'Publikasi pribadi yang membahas catatan praktis, berita terbaru, dan eksperimen seputar Digital Marketing, Web Dev, SEO, GEO, dan AI.'}
+      </p>
+    </div>
+
+    <div class="space-y-2.5">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+        {isEn ? 'Topics' : 'Topik Utama'}
+      </h3>
+      <ul class="space-y-1.5 text-sm text-slate-600">
+        {topics.map((topic) => (
+          <li>
+            <a href={`/articles?category=${encodeURIComponent(topic)}&lang=${lang}`} class="hover:text-emerald-700 transition-colors">
+              {topic}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="space-y-2.5">
+      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
+        {isEn ? 'Publication & Connect' : 'Publikasi & Kontak'}
+      </h3>
+      <ul class="space-y-1.5 text-sm text-slate-600">
+        <li>
+          <a href={`/articles?lang=${lang}`} class="hover:text-emerald-700 transition-colors">
+            {isEn ? 'All Articles' : 'Semua Artikel'}
+          </a>
+        </li>
+        <li>
+          <a href={`/about?lang=${lang}`} class="hover:text-emerald-700 transition-colors">
+            {isEn ? 'About Author' : 'Tentang Penulis'}
+          </a>
+        </li>
+        <li>
+          <a href="/privacy-policy" class="hover:text-emerald-700 transition-colors">
+            Privacy Policy
+          </a>
+        </li>
+        <li>
+          <a
+            href="https://www.linkedin.com/in/mahardhikaadiningrat/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hover:text-emerald-700 transition-colors"
+          >
+            LinkedIn ↗
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="border-t border-slate-100 py-5 px-6">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <span>© {year} Mahardhika Adiningrat. {isEn ? 'All rights reserved.' : 'Hak cipta dilindungi.'}</span>
+      <span>Digital Marketing • Web Dev • SEO • GEO • AI</span>
+    </div>
+  </div>
+</footer>

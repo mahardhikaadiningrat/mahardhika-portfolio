@@ -163,3 +163,49 @@ export async function getTranslatedStudy(study: any) {
   const [res] = await getTranslatedStudiesBatch([study]);
   return res;
 }
+
+export async function getTranslatedArticlesBatch(articles: any[]) {
+  const uncached = articles.filter((a) => !a.en_data || !a.en_data.title);
+  const chunkSize = 3;
+
+  for (let i = 0; i < uncached.length; i += chunkSize) {
+    const chunk = uncached.slice(i, i + chunkSize);
+    try {
+      const batchInput: Record<string, any> = {};
+      for (const a of chunk) {
+        batchInput[String(a.id)] = {
+          title: a.title || '',
+          excerpt: a.excerpt || '',
+          content: a.content || '',
+        };
+      }
+
+      const translatedMap = await generateTranslation(
+        `Translate each article in this JSON object from Indonesian to natural, publication-grade English. Keep the exact same top-level ID keys and inner keys (title, excerpt, content). Preserve Markdown headings (##, ###), bullet lists (-), bold (**text**), technical terms (Digital Marketing, Web Dev, SEO, GEO, AI), and metrics. Return ONLY valid JSON:\n${JSON.stringify(batchInput)}`,
+        25000
+      );
+
+      for (const a of chunk) {
+        const item = translatedMap?.[String(a.id)];
+        if (item && item.title) {
+          const finalEnData = {
+            title: item.title,
+            excerpt: item.excerpt || a.excerpt,
+            content: item.content || a.content,
+          };
+          a.en_data = finalEnData;
+          await sql`UPDATE articles SET en_data = ${JSON.stringify(finalEnData)}::jsonb WHERE id = ${a.id}`;
+        }
+      }
+    } catch (err: any) {
+      console.error(`[Translator] Chunk articles (${i}..${i + chunk.length}) gagal:`, err?.message || err);
+    }
+  }
+
+  return articles.map((a) => (a.en_data && a.en_data.title ? { ...a, ...a.en_data } : a));
+}
+
+export async function getTranslatedArticle(article: any) {
+  const [res] = await getTranslatedArticlesBatch([article]);
+  return res;
+}

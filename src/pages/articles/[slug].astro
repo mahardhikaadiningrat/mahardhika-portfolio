@@ -1,0 +1,186 @@
+---
+import '../../styles/global.css';
+import BaseHead from '../../components/BaseHead.astro';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import AuthorBox from '../../components/AuthorBox.astro';
+import ArticleCard from '../../components/ArticleCard.astro';
+import { getActiveLang, getTranslatedArticle, getTranslatedArticlesBatch } from '../../lib/translator';
+import {
+  getArticleBySlug,
+  getPublishedArticles,
+  renderArticleContent,
+} from '../../lib/articles';
+
+export const prerender = false;
+
+const lang = getActiveLang(Astro.url, Astro.cookies);
+const isEn = lang === 'en';
+
+const { slug } = Astro.params;
+const decodedSlug = decodeURIComponent(slug || '');
+
+const rawArticle = await getArticleBySlug(decodedSlug);
+if (!rawArticle) {
+  return Astro.redirect(`/articles?lang=${lang}`, 302);
+}
+
+const article = isEn ? await getTranslatedArticle(rawArticle) : rawArticle;
+const contentHtml = renderArticleContent(article.content);
+
+const allPublished = await getPublishedArticles(article.category);
+const rawRelated = allPublished.filter((a) => a.id !== article.id).slice(0, 2);
+const relatedArticles = isEn ? await getTranslatedArticlesBatch(rawRelated) : rawRelated;
+
+const publishedDate = new Date(article.published_at || article.created_at);
+const updatedDate = new Date(article.updated_at || article.published_at || article.created_at);
+const formattedDate = publishedDate.toLocaleDateString(isEn ? 'en-US' : 'id-ID', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+});
+
+const canonicalPath = `/articles/${encodeURIComponent(article.slug)}`;
+const articleUrl = `https://mahardhikaadiningrat.my.id${canonicalPath}`;
+
+const articleSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Article',
+  headline: article.title,
+  description: article.excerpt,
+  articleSection: article.category,
+  keywords: Array.isArray(article.tags) ? article.tags.join(', ') : article.category,
+  inLanguage: isEn ? 'en' : 'id',
+  datePublished: publishedDate.toISOString(),
+  dateModified: updatedDate.toISOString(),
+  mainEntityOfPage: {
+    '@type': 'WebPage',
+    '@id': articleUrl,
+  },
+  ...(article.cover_image ? { image: [article.cover_image] } : {}),
+  author: {
+    '@type': 'Person',
+    name: 'Mahardhika Adiningrat',
+    url: 'https://mahardhikaadiningrat.my.id/about',
+    sameAs: ['https://www.linkedin.com/in/mahardhikaadiningrat/'],
+  },
+  publisher: {
+    '@type': 'Person',
+    name: 'Mahardhika Adiningrat',
+    url: 'https://mahardhikaadiningrat.my.id/',
+  },
+};
+---
+
+<html lang={lang}>
+  <head>
+    <BaseHead
+      title={`${article.title} — Mahardhika Adiningrat`}
+      description={article.excerpt}
+      lang={lang}
+      canonicalPath={canonicalPath}
+      ogType="article"
+      ogImage={article.cover_image}
+      schema={articleSchema}
+    />
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+    <Header lang={lang} activePath="/articles" />
+
+    <main class="flex-1 max-w-3xl w-full mx-auto px-6 py-10 md:py-14 space-y-10">
+      <!-- Breadcrumb -->
+      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+        <a href={`/?lang=${lang}`} class="hover:text-slate-900 font-medium">
+          {isEn ? 'Home' : 'Beranda'}
+        </a>
+        <span>/</span>
+        <a href={`/articles?lang=${lang}`} class="hover:text-slate-900 font-medium">
+          {isEn ? 'Articles' : 'Artikel'}
+        </a>
+        <span>/</span>
+        <a
+          href={`/articles?category=${encodeURIComponent(article.category)}&lang=${lang}`}
+          class="text-emerald-700 font-semibold hover:underline"
+        >
+          {article.category}
+        </a>
+      </nav>
+
+      <!-- Semantic Article -->
+      <article class="space-y-8">
+        <header class="space-y-5">
+          <div class="flex flex-wrap items-center gap-2.5 text-xs">
+            <a
+              href={`/articles?category=${encodeURIComponent(article.category)}&lang=${lang}`}
+              class="px-3 py-1 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
+            >
+              {article.category}
+            </a>
+            <time datetime={publishedDate.toISOString()} class="text-slate-500 font-medium">
+              {formattedDate}
+            </time>
+            <span class="text-slate-300">•</span>
+            <span class="text-slate-500 font-medium">
+              {article.reading_time_min || 5} {isEn ? 'min read' : 'menit baca'}
+            </span>
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900 leading-tight">
+            {article.title}
+          </h1>
+
+          <p class="text-base md:text-lg text-slate-600 leading-relaxed border-l-2 border-emerald-500 pl-4">
+            {article.excerpt}
+          </p>
+
+          {article.cover_image && (
+            <figure class="rounded-2xl overflow-hidden border border-slate-200 bg-white shadow-xs">
+              <img
+                src={article.cover_image}
+                alt={article.title}
+                class="w-full max-h-[440px] object-cover"
+              />
+            </figure>
+          )}
+        </header>
+
+        <section
+          class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 md:p-10 shadow-2xs text-base"
+          set:html={contentHtml}
+        />
+
+        {Array.isArray(article.tags) && article.tags.length > 0 && (
+          <footer class="flex flex-wrap items-center gap-2 pt-2">
+            <span class="text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">
+              {isEn ? 'Topics:' : 'Topik:'}
+            </span>
+            {article.tags.map((tag: string) => (
+              <span class="px-3 py-1 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-600">
+                #{tag}
+              </span>
+            ))}
+          </footer>
+        )}
+      </article>
+
+      <!-- Author Box (E-E-A-T) -->
+      <AuthorBox lang={lang} />
+
+      <!-- Related Articles -->
+      {relatedArticles.length > 0 && (
+        <section class="space-y-4 pt-4">
+          <h2 class="text-lg font-bold text-slate-900">
+            {isEn ? `More in ${article.category}` : `Artikel Lainnya di ${article.category}`}
+          </h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {relatedArticles.map((rel) => (
+              <ArticleCard article={rel} lang={lang} />
+            ))}
+          </div>
+        </section>
+      )}
+    </main>
+
+    <Footer lang={lang} />
+  </body>
+</html>

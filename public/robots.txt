@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /portfolio
+Disallow: /portfolio/
+Disallow: /admin
+Disallow: /api/
+
+Sitemap: https://mahardhikaadiningrat.my.id/sitemap.xml

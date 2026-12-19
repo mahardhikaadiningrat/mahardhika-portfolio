@@ -1,0 +1,156 @@
+---
+import '../styles/global.css';
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import { getActiveLang } from '../lib/translator';
+
+export const prerender = false;
+
+const lang = getActiveLang(Astro.url, Astro.cookies);
+const isEn = lang === 'en';
+
+const t = {
+  title: isEn ? 'About — Mahardhika Adiningrat' : 'Tentang — Mahardhika Adiningrat',
+  desc: isEn
+    ? 'Profile of Mahardhika Adiningrat, a Digital Marketing practitioner based in Bali focusing on AI workflows, SEO, and Generative Engine Optimization (GEO).'
+    : 'Profil ringkas Mahardhika Adiningrat, praktisi Digital Marketing berbasis di Bali dengan fokus pada otomasi AI, SEO, dan Generative Engine Optimization (GEO).',
+  badge: isEn ? 'About the Author' : 'Tentang Penulis',
+  heading: 'Mahardhika Adiningrat',
+  role: isEn
+    ? 'Digital Marketing Practitioner • Web Dev, SEO, GEO & AI'
+    : 'Praktisi Digital Marketing • Web Dev, SEO, GEO & AI',
+  intro: isEn
+    ? 'Based in Bali, Indonesia, I work at the intersection of commercial strategy, search visibility, and applied artificial intelligence. Over the past 5+ years, I have led marketing teams and built digital growth systems across healthcare, aesthetics, hospitality, education, and retail.'
+    : 'Berbasis di Bali, Indonesia, saya bekerja di irisan strategi komersial, visibilitas mesin pencari, dan penerapan kecerdasan buatan (AI). Selama lebih dari 5 tahun, saya memimpin tim pemasaran sekaligus membangun sistem pertumbuhan digital untuk berbagai brand di sektor kesehatan, estetika, hospitality, edukasi, dan ritel.',
+  focusTitle: isEn ? 'Core Focus Areas' : 'Fokus Utama Publikasi',
+  focusItems: [
+    {
+      title: 'Web Development (Web Dev)',
+      desc: isEn
+        ? 'Modern high-speed web architecture with Astro, server-side rendering, serverless databases, and clean technical implementation.'
+        : 'Pengembangan web modern berkecepatan tinggi dengan Astro, server-side rendering, database serverless, dan implementasi teknis yang bersih.',
+    },
+    {
+      title: 'Artificial Intelligence (AI)',
+      desc: isEn
+        ? 'Practical AI workflows, automation pipelines, and agentic systems for marketing operations and content intelligence.'
+        : 'Alur kerja AI praktis, otomasi operasional pemasaran, dan sistem berbasis agen untuk efisiensi tim.',
+    },
+    {
+      title: 'Search Engine Optimization (SEO)',
+      desc: isEn
+        ? 'Technical SEO architecture, structured data, search intent mapping, and sustainable organic acquisition.'
+        : 'Arsitektur technical SEO, structured data, pemetaan search intent, dan pertumbuhan trafik organik berkelanjutan.',
+    },
+    {
+      title: 'Generative Engine Optimization (GEO)',
+      desc: isEn
+        ? 'Optimizing brand entities, semantic clarity, and citation signals for AI search engines (ChatGPT, Perplexity, AI Overviews).'
+        : 'Optimasi entitas brand, kejelasan semantik, dan sinyal sitasi agar direkomendasikan oleh mesin penjawab AI.',
+    },
+    {
+      title: 'Digital Marketing',
+      desc: isEn
+        ? 'Full-funnel paid acquisition (Meta & Google Ads), conversion tracking, analytics, and commercial alignment.'
+        : 'Akuisisi berbayar full-funnel (Meta & Google Ads), tracking konversi, analitik data, dan keselarasan komersial.',
+    },
+  ],
+  contactTitle: isEn ? 'Connect' : 'Terhubung',
+  contactDesc: isEn
+    ? 'Open for discussions on AI-driven marketing, SEO/GEO audits, and strategic digital growth.'
+    : 'Terbuka untuk diskusi seputar pemasaran berbasis AI, audit SEO/GEO, dan strategi pertumbuhan digital.',
+};
+
+const personSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Mahardhika Adiningrat',
+  url: 'https://mahardhikaadiningrat.my.id/about',
+  jobTitle: 'Digital Marketing Practitioner',
+  address: {
+    '@type': 'PostalAddress',
+    addressLocality: 'Gianyar',
+    addressRegion: 'Bali',
+    addressCountry: 'ID',
+  },
+  sameAs: ['https://www.linkedin.com/in/mahardhikaadiningrat/'],
+  knowsAbout: ['Digital Marketing', 'Web Development', 'SEO', 'Generative Engine Optimization', 'AI'],
+};
+---
+
+<html lang={lang}>
+  <head>
+    <BaseHead
+      title={t.title}
+      description={t.desc}
+      lang={lang}
+      canonicalPath="/about"
+      ogType="profile"
+      schema={personSchema}
+    />
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+    <Header lang={lang} activePath="/about" />
+
+    <main class="flex-1 max-w-4xl w-full mx-auto px-6 py-12 md:py-16 space-y-12">
+      <section class="rounded-3xl bg-white border border-slate-200 p-8 md:p-10 shadow-2xs space-y-5">
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-slate-900 text-white font-bold text-xl flex items-center justify-center shrink-0">
+            MA
+          </div>
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">
+              {t.badge}
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+              {t.heading}
+            </h1>
+            <p class="text-sm text-slate-500 font-medium">{t.role}</p>
+          </div>
+        </div>
+
+        <p class="text-base text-slate-700 leading-relaxed">
+          {t.intro}
+        </p>
+      </section>
+
+      <section class="space-y-5">
+        <h2 class="text-xl font-bold tracking-tight text-slate-900">{t.focusTitle}</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {t.focusItems.map((item) => (
+            <div class="rounded-2xl bg-white border border-slate-200 p-6 space-y-2">
+              <h3 class="text-base font-bold text-slate-900">{item.title}</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="rounded-2xl bg-slate-900 text-white p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+        <div class="space-y-1.5 max-w-lg">
+          <h2 class="text-lg font-bold">{t.contactTitle}</h2>
+          <p class="text-sm text-slate-300 leading-relaxed">{t.contactDesc}</p>
+        </div>
+        <div class="flex flex-wrap gap-3 shrink-0">
+          <a
+            href="mailto:mahardhikadiningrat@gmail.com"
+            class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition-colors"
+          >
+            Email
+          </a>
+          <a
+            href="https://www.linkedin.com/in/mahardhikaadiningrat/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-4 py-2.5 rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 transition-colors"
+          >
+            LinkedIn ↗
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <Footer lang={lang} />
+  </body>
+</html>
