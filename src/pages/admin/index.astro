@@ -239,19 +239,20 @@ const studies = isAuthenticated
                 <input id="article-cover-url" type="url" placeholder="https://..." class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
               </div>
 
-              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                 <div class="flex items-center justify-between">
                   <label class="block text-xs font-bold text-slate-800">Gallery Foto (Opsional — Slider di Akhir Artikel)</label>
                   <span id="article-gallery-status" class="text-[11px] font-medium text-slate-500"></span>
                 </div>
-                <input id="article-gallery-files" type="file" accept="image/*" multiple class="text-xs text-slate-600" />
-                <div id="article-gallery-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 empty:hidden"></div>
-                <textarea
-                  id="article-gallery-urls"
-                  rows="2"
-                  placeholder="Satu URL gambar per baris (kosongkan jika tidak perlu gallery)"
-                  class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white font-mono"
-                ></textarea>
+                <label
+                  for="article-gallery-files"
+                  class="flex flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-slate-300 bg-white px-4 py-4 text-center cursor-pointer hover:border-emerald-500 hover:bg-emerald-50/40 transition-colors"
+                >
+                  <span class="text-xs font-semibold text-slate-700">+ Pilih / Upload Foto (Bisa Banyak Sekaligus)</span>
+                  <span class="text-[11px] text-slate-400">JPEG, PNG, WebP, GIF, AVIF • Maks 5 MB per foto</span>
+                  <input id="article-gallery-files" type="file" accept="image/*" multiple class="sr-only" />
+                </label>
+                <div id="article-gallery-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 empty:hidden"></div>
               </div>
 
               <button
@@ -782,22 +783,17 @@ const studies = isAuthenticated
           const articleCoverFile = document.getElementById('article-cover-file');
           const articleCoverUrl = document.getElementById('article-cover-url');
           const articleGalleryFiles = document.getElementById('article-gallery-files');
-          const articleGalleryUrls = document.getElementById('article-gallery-urls');
           const articleGalleryPreview = document.getElementById('article-gallery-preview');
           const articleGalleryStatus = document.getElementById('article-gallery-status');
-
-          function getGalleryUrlsList() {
-            return (articleGalleryUrls?.value || '')
-              .split(/\r?\n/)
-              .map((u) => u.trim())
-              .filter(Boolean);
-          }
+          let galleryUrls = [];
 
           function renderGalleryPreview() {
             if (!articleGalleryPreview) return;
-            const urls = getGalleryUrlsList();
             articleGalleryPreview.innerHTML = '';
-            urls.forEach((url, idx) => {
+            if (articleGalleryStatus && !articleGalleryStatus.dataset.uploading) {
+              articleGalleryStatus.textContent = galleryUrls.length ? `${galleryUrls.length} foto` : '';
+            }
+            galleryUrls.forEach((url, idx) => {
               const card = document.createElement('div');
               card.className = 'relative group rounded-lg overflow-hidden border border-slate-200 bg-white aspect-video';
 
@@ -813,8 +809,7 @@ const studies = isAuthenticated
               removeBtn.className =
                 'absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/80 text-white text-xs font-bold flex items-center justify-center hover:bg-red-600 cursor-pointer';
               removeBtn.addEventListener('click', () => {
-                const next = getGalleryUrlsList().filter((_, i) => i !== idx);
-                articleGalleryUrls.value = next.join('\n');
+                galleryUrls = galleryUrls.filter((_, i) => i !== idx);
                 renderGalleryPreview();
               });
 
@@ -824,12 +819,13 @@ const studies = isAuthenticated
             });
           }
 
-          articleGalleryUrls?.addEventListener('input', renderGalleryPreview);
-
           articleGalleryFiles?.addEventListener('change', async (e) => {
             const files = Array.from(e.target.files || []);
             if (!files.length) return;
-            if (articleGalleryStatus) articleGalleryStatus.textContent = `Mengupload ${files.length} foto...`;
+            if (articleGalleryStatus) {
+              articleGalleryStatus.dataset.uploading = '1';
+              articleGalleryStatus.textContent = `Mengupload ${files.length} foto...`;
+            }
 
             const uploaded = [];
             for (const file of files) {
@@ -845,11 +841,12 @@ const studies = isAuthenticated
             }
 
             if (uploaded.length) {
-              const existing = getGalleryUrlsList();
-              articleGalleryUrls.value = [...existing, ...uploaded].join('\n');
-              renderGalleryPreview();
+              galleryUrls = [...galleryUrls, ...uploaded];
             }
-            if (articleGalleryStatus) articleGalleryStatus.textContent = '';
+            if (articleGalleryStatus) {
+              delete articleGalleryStatus.dataset.uploading;
+            }
+            renderGalleryPreview();
             articleGalleryFiles.value = '';
           });
 
@@ -879,7 +876,7 @@ const studies = isAuthenticated
           document.getElementById('reset-article-btn')?.addEventListener('click', () => {
             articleForm.reset();
             document.getElementById('article-id').value = '';
-            if (articleGalleryUrls) articleGalleryUrls.value = '';
+            galleryUrls = [];
             renderGalleryPreview();
           });
 
@@ -896,10 +893,8 @@ const studies = isAuthenticated
               document.getElementById('article-excerpt').value = a.excerpt || '';
               document.getElementById('article-content').value = a.content || '';
               articleCoverUrl.value = a.cover_image || '';
-              if (articleGalleryUrls) {
-                articleGalleryUrls.value = Array.isArray(a.gallery_images) ? a.gallery_images.join('\n') : '';
-                renderGalleryPreview();
-              }
+              galleryUrls = Array.isArray(a.gallery_images) ? [...a.gallery_images] : [];
+              renderGalleryPreview();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             });
           });
@@ -921,7 +916,7 @@ const studies = isAuthenticated
               excerpt: document.getElementById('article-excerpt').value,
               content: document.getElementById('article-content').value,
               cover_image: articleCoverUrl.value.trim() || null,
-              gallery_images: getGalleryUrlsList(),
+              gallery_images: galleryUrls,
             };
 
             const res = await fetch('/api/articles', {
