@@ -9,7 +9,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "publish:article": "node scripts/publish-article.mjs",
+    "watch:install": "bash scripts/install-watcher.sh",
+    "watch:uninstall": "bash scripts/uninstall-watcher.sh"
   },
   "dependencies": {
     "@astrojs/vercel": "^11.0.22",
