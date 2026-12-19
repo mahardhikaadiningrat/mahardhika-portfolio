@@ -152,12 +152,16 @@ function formatListItemContent(rawText: string): string {
   return `<span class="text-slate-700">${formatInline(rawText)}</span>`;
 }
 
-function isImplicitHeading(line: string, prevBlank: boolean, nextLine: string | undefined): boolean {
-  if (!prevBlank) return false;
-  if (line.length < 8 || line.length > 85) return false;
-  if (/[.,;:!?]$/.test(line)) return false;
-  if (line.split(/\s+/).length < 2) return false;
-  if (nextLine !== undefined && nextLine.trim() !== '') return false;
+function isImplicitHeading(line: string, nextLine: string | undefined): boolean {
+  if (line.length < 8 || line.length > 95) return false;
+  if (/[.,;:!]$/.test(line)) return false;
+  if (/^https?:\/\//i.test(line)) return false;
+  const words = line.split(/\s+/);
+  if (words.length < 2 || words.length > 14) return false;
+  // Avoid treating a line with sentence-ending period inside as a heading
+  if (/\.\s+/.test(line)) return false;
+  // Must have content following it
+  if (nextLine === undefined) return false;
   return true;
 }
 
@@ -182,7 +186,6 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].trim();
-    const prevBlank = i === 0 || lines[i - 1].trim() === '';
     const nextLine = i + 1 < lines.length ? lines[i + 1] : undefined;
 
     if (!line) {
@@ -203,7 +206,7 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
       const id = slugifyHeading(text, headingIdx);
       headings.push({ id, text, level: 3 });
       html.push(
-        `<h3 id="${id}" class="scroll-mt-24 text-lg sm:text-xl font-bold text-slate-800 mt-8 mb-3 flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><span>${formatInline(text)}</span></h3>`
+        `<h3 id="${id}" class="scroll-mt-24 text-xl sm:text-2xl font-bold text-slate-900 mt-9 mb-3 flex items-center gap-2.5 tracking-tight"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span><span>${formatInline(text)}</span></h3>`
       );
     } else if (line.startsWith('## ')) {
       closeList();
@@ -212,7 +215,7 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
       const id = slugifyHeading(text, headingIdx);
       headings.push({ id, text, level: 2 });
       html.push(
-        `<h2 id="${id}" class="scroll-mt-24 text-2xl sm:text-[1.65rem] font-bold text-slate-900 mt-12 mb-4 pb-2.5 border-b border-slate-200 tracking-tight leading-snug"><span class="border-l-4 border-emerald-600 pl-3">${formatInline(text)}</span></h2>`
+        `<h2 id="${id}" class="scroll-mt-24 text-2xl sm:text-3xl font-extrabold text-slate-900 mt-12 mb-4 pb-3 border-b-2 border-emerald-500/25 tracking-tight leading-snug"><span class="border-l-4 border-emerald-600 pl-3.5 block">${formatInline(text)}</span></h2>`
       );
     } else if (bulletMatch) {
       if (listType !== 'ul') {
@@ -240,13 +243,13 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
       html.push(
         `<blockquote class="border-l-4 border-emerald-600 px-5 py-4 my-6 text-slate-700 bg-emerald-50/70 rounded-r-xl text-[0.98em] leading-relaxed">${formatInline(line.slice(2))}</blockquote>`
       );
-    } else if (isImplicitHeading(line, prevBlank, nextLine)) {
+    } else if (isImplicitHeading(line, nextLine)) {
       closeList();
       headingIdx += 1;
       const id = slugifyHeading(line, headingIdx);
       headings.push({ id, text: line, level: 2 });
       html.push(
-        `<h2 id="${id}" class="scroll-mt-24 text-2xl sm:text-[1.65rem] font-bold text-slate-900 mt-12 mb-4 pb-2.5 border-b border-slate-200 tracking-tight leading-snug"><span class="border-l-4 border-emerald-600 pl-3">${formatInline(line)}</span></h2>`
+        `<h2 id="${id}" class="scroll-mt-24 text-2xl sm:text-3xl font-extrabold text-slate-900 mt-12 mb-4 pb-3 border-b-2 border-emerald-500/25 tracking-tight leading-snug"><span class="border-l-4 border-emerald-600 pl-3.5 block">${formatInline(line)}</span></h2>`
       );
     } else if (line.endsWith(':')) {
       closeList();
