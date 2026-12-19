@@ -140,29 +140,58 @@ function formatInline(text: string): string {
   return escaped;
 }
 
+function formatListItemContent(rawText: string): string {
+  const colonIdx = rawText.indexOf(':');
+  if (colonIdx > 2 && colonIdx <= 65 && !rawText.slice(0, colonIdx).includes('http')) {
+    const label = rawText.slice(0, colonIdx).trim();
+    const rest = rawText.slice(colonIdx + 1).trim();
+    if (label && rest) {
+      return `<strong class="font-bold text-slate-900">${formatInline(label)}:</strong> <span class="text-slate-700">${formatInline(rest)}</span>`;
+    }
+  }
+  return `<span class="text-slate-700">${formatInline(rawText)}</span>`;
+}
+
+function isImplicitHeading(line: string, prevBlank: boolean, nextLine: string | undefined): boolean {
+  if (!prevBlank) return false;
+  if (line.length < 8 || line.length > 85) return false;
+  if (/[.,;:!?]$/.test(line)) return false;
+  if (line.split(/\s+/).length < 2) return false;
+  if (nextLine !== undefined && nextLine.trim() !== '') return false;
+  return true;
+}
+
 /**
- * Converts plain text / lightweight Markdown into semantic, visually distinct HTML blocks + TOC headings.
+ * Converts plain text / lightweight Markdown into semantic, interactive HTML blocks + TOC headings.
  */
 export function renderArticleWithToc(raw: string): { html: string; headings: ArticleHeading[] } {
   const lines = String(raw || '').replace(/\r\n/g, '\n').split('\n');
   const html: string[] = [];
   const headings: ArticleHeading[] = [];
   let listType: 'ul' | 'ol' | null = null;
+  let olCounter = 0;
   let headingIdx = 0;
 
   const closeList = () => {
     if (listType) {
       html.push(listType === 'ul' ? '</ul>' : '</ol>');
       listType = null;
+      olCounter = 0;
     }
   };
 
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    const prevBlank = i === 0 || lines[i - 1].trim() === '';
+    const nextLine = i + 1 < lines.length ? lines[i + 1] : undefined;
+
     if (!line) {
       closeList();
       continue;
     }
+
+    const bulletMatch = line.match(/^[\u2022\u25E6\u25AA\-\*]\s+(.+)$/);
+    const orderedMatch = line.match(/^(\d+)[.)]\s+(.+)$/);
 
     if (line === '---' || line === '***') {
       closeList();
@@ -174,7 +203,7 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
       const id = slugifyHeading(text, headingIdx);
       headings.push({ id, text, level: 3 });
       html.push(
-        `<h3 id="${id}" class="scroll-mt-24 text-lg sm:text-xl font-bold text-slate-800 mt-8 mb-3 flex items-center gap-2.5"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0"></span><span>${formatInline(text)}</span></h3>`
+        `<h3 id="${id}" class="scroll-mt-24 text-lg sm:text-xl font-bold text-slate-800 mt-8 mb-3 flex items-center gap-2.5"><span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span><span>${formatInline(text)}</span></h3>`
       );
     } else if (line.startsWith('## ')) {
       closeList();
@@ -185,25 +214,43 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
       html.push(
         `<h2 id="${id}" class="scroll-mt-24 text-2xl sm:text-[1.65rem] font-bold text-slate-900 mt-12 mb-4 pb-2.5 border-b border-slate-200 tracking-tight leading-snug"><span class="border-l-4 border-emerald-600 pl-3">${formatInline(text)}</span></h2>`
       );
-    } else if (line.startsWith('- ') || line.startsWith('* ')) {
+    } else if (bulletMatch) {
       if (listType !== 'ul') {
         closeList();
-        html.push('<ul class="list-disc pl-6 space-y-2.5 my-5 text-slate-700 leading-relaxed marker:text-emerald-600">');
+        html.push('<ul class="space-y-3 my-6 list-none pl-0">');
         listType = 'ul';
       }
-      html.push(`<li>${formatInline(line.slice(2))}</li>`);
-    } else if (/^\d+\.\s+/.test(line)) {
+      html.push(
+        `<li class="group rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-emerald-300 hover:shadow-xs transition-all px-4 py-3.5 flex items-start gap-3.5 leading-relaxed"><span class="mt-2 w-2 h-2 rounded-full bg-emerald-500 group-hover:scale-125 transition-transform shrink-0"></span><div class="min-w-0 flex-1">${formatListItemContent(bulletMatch[1])}</div></li>`
+      );
+    } else if (orderedMatch) {
       if (listType !== 'ol') {
         closeList();
-        html.push('<ol class="list-decimal pl-6 space-y-2.5 my-5 text-slate-700 leading-relaxed marker:text-emerald-700 marker:font-semibold">');
+        html.push('<ol class="space-y-3 my-6 list-none pl-0">');
         listType = 'ol';
+        olCounter = 0;
       }
-      html.push(`<li>${formatInline(line.replace(/^\d+\.\s+/, ''))}</li>`);
+      olCounter += 1;
+      const numLabel = String(olCounter).padStart(2, '0');
+      html.push(
+        `<li class="group rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-white hover:border-emerald-300 hover:shadow-xs transition-all px-4 py-3.5 flex items-start gap-3.5 leading-relaxed"><span class="mt-0.5 w-7 h-7 rounded-lg bg-emerald-600/10 text-emerald-700 group-hover:bg-emerald-600 group-hover:text-white transition-colors text-xs font-bold flex items-center justify-center shrink-0">${numLabel}</span><div class="min-w-0 flex-1">${formatListItemContent(orderedMatch[2])}</div></li>`
+      );
     } else if (line.startsWith('> ')) {
       closeList();
       html.push(
-        `<blockquote class="border-l-4 border-emerald-600 px-5 py-3.5 my-6 text-slate-700 bg-emerald-50/70 rounded-r-xl text-[0.98em] leading-relaxed">${formatInline(line.slice(2))}</blockquote>`
+        `<blockquote class="border-l-4 border-emerald-600 px-5 py-4 my-6 text-slate-700 bg-emerald-50/70 rounded-r-xl text-[0.98em] leading-relaxed">${formatInline(line.slice(2))}</blockquote>`
       );
+    } else if (isImplicitHeading(line, prevBlank, nextLine)) {
+      closeList();
+      headingIdx += 1;
+      const id = slugifyHeading(line, headingIdx);
+      headings.push({ id, text: line, level: 2 });
+      html.push(
+        `<h2 id="${id}" class="scroll-mt-24 text-2xl sm:text-[1.65rem] font-bold text-slate-900 mt-12 mb-4 pb-2.5 border-b border-slate-200 tracking-tight leading-snug"><span class="border-l-4 border-emerald-600 pl-3">${formatInline(line)}</span></h2>`
+      );
+    } else if (line.endsWith(':')) {
+      closeList();
+      html.push(`<p class="text-slate-800 font-medium leading-[1.8] mt-6 mb-2">${formatInline(line)}</p>`);
     } else {
       closeList();
       html.push(`<p class="text-slate-700 leading-[1.8] my-4">${formatInline(line)}</p>`);
