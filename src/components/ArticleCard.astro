@@ -20,14 +20,14 @@ const formattedDate = dateObj.toLocaleDateString(isEn ? 'en-US' : 'id-ID', {
 
 <article
   class={`group rounded-2xl bg-white border border-slate-200 hover:border-emerald-500/60 transition-all shadow-2xs hover:shadow-md overflow-hidden flex flex-col ${
-    featured ? 'md:grid md:grid-cols-12' : ''
+    featured && article.cover_image ? 'md:grid md:grid-cols-12' : ''
   }`}
 >
   {article.cover_image && (
     <a
       href={`/articles/${encodeURIComponent(article.slug)}?lang=${lang}`}
       class={`block overflow-hidden bg-slate-100 ${
-        featured ? 'md:col-span-5 aspect-16/10 md:aspect-auto md:h-full' : 'aspect-16/9'
+        featured ? 'md:col-span-5 aspect-16/10 md:aspect-auto md:h-full md:min-h-[260px]' : 'aspect-16/9'
       }`}
     >
       <img
@@ -39,7 +39,7 @@ const formattedDate = dateObj.toLocaleDateString(isEn ? 'en-US' : 'id-ID', {
     </a>
   )}
 
-  <div class={`p-6 flex flex-col justify-between flex-1 space-y-4 ${featured && article.cover_image ? 'md:col-span-7 md:p-8' : ''}`}>
+  <div class={`p-6 flex flex-col justify-between flex-1 min-w-0 space-y-4 ${featured ? (article.cover_image ? 'md:col-span-7 md:p-8' : 'md:p-8') : ''}`}>
     <div class="space-y-3">
       <div class="flex flex-wrap items-center gap-2 text-xs">
         <span class="px-2.5 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
