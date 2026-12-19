@@ -5,9 +5,11 @@ export interface Props {
   article: ArticleRecord;
   lang: 'id' | 'en';
   featured?: boolean;
+  variant?: 'featured' | 'row' | 'card';
 }
 
-const { article, lang, featured = false } = Astro.props;
+const { article, lang, featured = false, variant } = Astro.props;
+const mode = variant || (featured ? 'featured' : 'card');
 const isEn = lang === 'en';
 
 const dateObj = new Date(article.published_at || article.created_at);
@@ -16,63 +18,157 @@ const formattedDate = dateObj.toLocaleDateString(isEn ? 'en-US' : 'id-ID', {
   month: 'short',
   day: 'numeric',
 });
+const readingTime = article.reading_time_min || 5;
+const readingLabel = isEn ? `${readingTime} min read` : `${readingTime} menit baca`;
+const articleHref = `/articles/${encodeURIComponent(article.slug)}?lang=${lang}`;
+const categoryLabel = getCategoryLabel(article.category, lang);
+const searchText = `${article.title} ${article.excerpt} ${article.category} ${Array.isArray(article.tags) ? article.tags.join(' ') : ''}`.toLowerCase();
 ---
 
-<article
-  class={`group rounded-2xl bg-white border border-slate-200 hover:border-emerald-500/60 transition-all shadow-2xs hover:shadow-md overflow-hidden flex flex-col ${
-    featured && article.cover_image ? 'md:grid md:grid-cols-12' : ''
-  }`}
->
-  {article.cover_image && (
-    <a
-      href={`/articles/${encodeURIComponent(article.slug)}?lang=${lang}`}
-      class={`block overflow-hidden bg-slate-100 ${
-        featured ? 'md:col-span-5 aspect-16/10 md:aspect-auto md:h-full md:min-h-[260px]' : 'aspect-16/9'
-      }`}
-    >
-      <img
-        src={article.cover_image}
-        alt={article.title}
-        loading="lazy"
-        class="w-full h-full object-cover group-hover:scale-103 transition-transform duration-300"
-      />
-    </a>
-  )}
+{mode === 'featured' ? (
+  <article
+    class="group rounded-xl bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors overflow-hidden grid grid-cols-1 md:grid-cols-12"
+  >
+    <div class={`${article.cover_image ? 'md:col-span-7' : 'md:col-span-12'} p-6 sm:p-8 flex flex-col justify-between space-y-5`}>
+      <div class="space-y-3.5">
+        <div class="flex flex-wrap items-center gap-2.5 font-mono text-[11px]">
+          <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 font-medium">
+            {categoryLabel}
+          </span>
+          <time datetime={dateObj.toISOString()} class="text-neutral-500 dark:text-neutral-400">
+            {formattedDate}
+          </time>
+          <span class="text-neutral-300 dark:text-neutral-700">·</span>
+          <span class="text-neutral-500 dark:text-neutral-400">{readingLabel}</span>
+        </div>
 
-  <div class={`p-6 flex flex-col justify-between flex-1 min-w-0 space-y-4 ${featured ? (article.cover_image ? 'md:col-span-7 md:p-8' : 'md:p-8') : ''}`}>
-    <div class="space-y-3">
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span class="px-2.5 py-0.5 rounded-full font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-          {getCategoryLabel(article.category, lang)}
-        </span>
-        <time datetime={dateObj.toISOString()} class="text-slate-400 font-medium">
-          {formattedDate}
-        </time>
-        <span class="text-slate-300">•</span>
-        <span class="text-slate-500 font-medium">
-          {article.reading_time_min || 5} {isEn ? 'min read' : 'menit baca'}
-        </span>
+        <h2 class="text-2xl sm:text-3xl font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+          <a href={articleHref} class="focus:outline-none">
+            {article.title}
+          </a>
+        </h2>
+
+        <p class="text-sm sm:text-[15px] text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-3">
+          {article.excerpt}
+        </p>
       </div>
 
-      <h3 class={`${featured ? 'text-2xl md:text-3xl' : 'text-lg md:text-xl'} font-bold text-slate-900 tracking-tight leading-snug group-hover:text-emerald-700 transition-colors`}>
-        <a href={`/articles/${encodeURIComponent(article.slug)}?lang=${lang}`}>
-          {article.title}
+      <div>
+        <a
+          href={articleHref}
+          class="inline-flex items-center gap-1.5 font-mono text-xs font-medium text-neutral-900 dark:text-neutral-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors"
+        >
+          <span>{isEn ? 'Read featured article' : 'Baca artikel utama'}</span>
+          <span class="transition-transform group-hover:translate-x-0.5">→</span>
         </a>
+      </div>
+    </div>
+
+    {article.cover_image && (
+      <a
+        href={articleHref}
+        class="md:col-span-5 block overflow-hidden bg-neutral-100 dark:bg-neutral-900 border-t md:border-t-0 md:border-l border-neutral-200 dark:border-neutral-800 aspect-16/9 md:aspect-auto"
+        tabindex="-1"
+        aria-hidden="true"
+      >
+        <img
+          src={article.cover_image}
+          alt={article.title}
+          loading="eager"
+          class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+        />
+      </a>
+    )}
+  </article>
+) : mode === 'row' ? (
+  <article
+    data-article-item
+    data-category={article.category}
+    data-search={searchText}
+    class="article-row group py-5 first:pt-2 border-b border-neutral-200 dark:border-neutral-800 last:border-b-0"
+  >
+    <a href={articleHref} class="block space-y-2 focus:outline-none">
+      <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
+        <div class="flex items-center gap-2.5">
+          <span class="text-emerald-700 dark:text-emerald-400 font-medium">
+            {categoryLabel}
+          </span>
+          <span class="text-neutral-300 dark:text-neutral-700">/</span>
+          <time datetime={dateObj.toISOString()} class="text-neutral-500 dark:text-neutral-400">
+            {formattedDate}
+          </time>
+        </div>
+        <div class="flex items-center gap-2 text-neutral-500 dark:text-neutral-400">
+          <span>{readingLabel}</span>
+          <span class="opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-all">
+            →
+          </span>
+        </div>
+      </div>
+
+      <h3 class="text-base sm:text-lg font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+        {article.title}
       </h3>
 
-      <p class="text-sm text-slate-600 leading-relaxed line-clamp-3">
+      <p class="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-2">
         {article.excerpt}
       </p>
+    </a>
+  </article>
+) : (
+  <article
+    data-article-item
+    data-category={article.category}
+    data-search={searchText}
+    class="group rounded-xl bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 transition-colors overflow-hidden flex flex-col justify-between"
+  >
+    <div>
+      {article.cover_image && (
+        <a
+          href={articleHref}
+          class="block overflow-hidden bg-neutral-100 dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 aspect-16/9"
+          tabindex="-1"
+          aria-hidden="true"
+        >
+          <img
+            src={article.cover_image}
+            alt={article.title}
+            loading="lazy"
+            class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300"
+          />
+        </a>
+      )}
+
+      <div class="p-5 space-y-2.5">
+        <div class="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+          <span class="text-emerald-700 dark:text-emerald-400 font-medium">
+            {categoryLabel}
+          </span>
+          <span class="text-neutral-300 dark:text-neutral-700">·</span>
+          <time datetime={dateObj.toISOString()} class="text-neutral-500 dark:text-neutral-400">
+            {formattedDate}
+          </time>
+        </div>
+
+        <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+          <a href={articleHref}>{article.title}</a>
+        </h3>
+
+        <p class="text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-2">
+          {article.excerpt}
+        </p>
+      </div>
     </div>
 
-    <div class="pt-2 flex items-center justify-between">
+    <div class="px-5 pb-5 pt-1 flex items-center justify-between font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+      <span>{readingLabel}</span>
       <a
-        href={`/articles/${encodeURIComponent(article.slug)}?lang=${lang}`}
-        class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 group-hover:text-emerald-700 transition-colors"
+        href={articleHref}
+        class="text-neutral-900 dark:text-neutral-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors inline-flex items-center gap-1"
       >
-        <span>{isEn ? 'Read Article' : 'Baca Artikel'}</span>
-        <span>→</span>
+        <span>{isEn ? 'Read' : 'Baca'}</span>
+        <span class="transition-transform group-hover:translate-x-0.5">→</span>
       </a>
     </div>
-  </div>
-</article>
+  </article>
+)}

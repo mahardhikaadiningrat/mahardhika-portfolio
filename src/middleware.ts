@@ -21,10 +21,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
       "img-src 'self' https://*.public.blob.vercel-storage.com data: blob:",
       // Script: self + inline (diperlukan Astro is:inline)
       "script-src 'self' 'unsafe-inline'",
-      // Style: self + inline (Tailwind)
-      "style-src 'self' 'unsafe-inline'",
-      // Font dari self
-      "font-src 'self'",
+      // Style: self + inline (Tailwind) + Google Fonts
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      // Font dari self + Google Fonts
+      "font-src 'self' https://fonts.gstatic.com",
       // Koneksi ke Neon DB (via API route server-side, tidak dari browser) & Gemini API
       "connect-src 'self'",
       // Frame: tidak diizinkan

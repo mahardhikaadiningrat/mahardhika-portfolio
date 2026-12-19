@@ -118,72 +118,80 @@ const personSchema = {
       schema={personSchema}
     />
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+  <body class="bg-[#FAFAFA] dark:bg-[#0A0A0A] text-[#111111] dark:text-[#EDEDED] antialiased min-h-screen flex flex-col">
     <Header lang={lang} activePath="/about" />
 
-    <main class="flex-1 max-w-4xl w-full mx-auto px-6 py-12 md:py-16 space-y-12">
-      <section class="rounded-3xl bg-white border border-slate-200 p-8 md:p-10 shadow-2xs space-y-5">
+    <main class="flex-1 max-w-4xl w-full mx-auto px-5 sm:px-6 py-12 md:py-16 space-y-12">
+      <section class="rounded-xl bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 p-6 sm:p-8 space-y-5">
         <div class="flex items-center gap-4">
-          <div class="w-16 h-16 rounded-2xl bg-slate-900 text-white font-bold text-xl flex items-center justify-center shrink-0">
+          <div class="w-14 h-14 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 font-mono font-semibold text-base flex items-center justify-center shrink-0">
             MA
           </div>
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            <span class="font-mono text-[11px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
               {t.badge}
             </span>
-            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
+            <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
               {t.heading}
             </h1>
-            <p class="text-sm text-slate-500 font-medium">{t.role}</p>
+            <p class="font-mono text-xs text-neutral-500 dark:text-neutral-400">{t.role}</p>
           </div>
         </div>
 
-        <p class="text-base text-slate-700 leading-relaxed">
+        <p class="text-[15px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
           {t.intro}
         </p>
       </section>
 
-      <section class="space-y-5">
-        <h2 class="text-xl font-bold tracking-tight text-slate-900">{t.focusTitle}</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <section class="space-y-4">
+        <h2 class="text-lg font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">{t.focusTitle}</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           {t.focusItems.map((item) => (
-            <div class="rounded-2xl bg-white border border-slate-200 p-6 space-y-2">
-              <h3 class="text-base font-bold text-slate-900">{item.title}</h3>
-              <p class="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+            <div class="rounded-xl bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 p-5 space-y-1.5">
+              <h3 class="text-sm font-semibold text-neutral-900 dark:text-neutral-100">{item.title}</h3>
+              <p class="text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed">{item.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section class="space-y-5">
-        <h2 class="text-xl font-bold tracking-tight text-slate-900">{t.beyondTitle}</h2>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+      <section class="space-y-4">
+        <h2 class="text-lg font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">{t.beyondTitle}</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           {t.beyondItems.map((item) => (
-            <div class="rounded-2xl bg-white border border-slate-200 p-6 space-y-2">
-              <h3 class="text-base font-bold text-slate-900">{item.title}</h3>
-              <p class="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+            <div class="rounded-xl bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 p-5 space-y-1.5">
+              <h3 class="text-sm font-semibold text-neutral-900 dark:text-neutral-100">{item.title}</h3>
+              <p class="text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed">{item.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
-      <section class="rounded-2xl bg-slate-900 text-white p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+      <section class="rounded-xl bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div class="space-y-1.5 max-w-lg">
-          <h2 class="text-lg font-bold">{t.contactTitle}</h2>
-          <p class="text-sm text-slate-300 leading-relaxed">{t.contactDesc}</p>
+          <h2 class="text-base font-semibold text-neutral-900 dark:text-neutral-100">{t.contactTitle}</h2>
+          <p class="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">{t.contactDesc}</p>
         </div>
-        <div class="flex flex-wrap gap-3 shrink-0">
+        <div class="flex flex-wrap gap-2.5 shrink-0">
           <a
             href="mailto:mahardhikadiningrat@gmail.com"
-            class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-500 transition-colors"
+            class="px-3.5 py-2 rounded-md bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-500 transition-colors"
           >
             Email
+          </a>
+          <a
+            href="https://www.instagram.com/mahardhikaadiningrat/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="px-3.5 py-2 rounded-md border border-neutral-200 dark:border-neutral-800 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:border-emerald-600 dark:hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+          >
+            Instagram ↗
           </a>
           <a
             href="https://www.linkedin.com/in/mahardhikaadiningrat/"
             target="_blank"
             rel="noopener noreferrer"
-            class="px-4 py-2.5 rounded-xl bg-white text-slate-900 text-xs font-bold hover:bg-slate-100 transition-colors"
+            class="px-3.5 py-2 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 text-xs font-medium hover:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors"
           >
             LinkedIn ↗
           </a>

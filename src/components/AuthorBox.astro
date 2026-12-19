@@ -7,41 +7,46 @@ const { lang } = Astro.props;
 const isEn = lang === 'en';
 ---
 
-<aside class="rounded-2xl bg-white border border-slate-200 p-6 md:p-7 flex flex-col sm:flex-row gap-5 items-start">
-  <div class="w-14 h-14 rounded-2xl bg-slate-900 text-white font-bold text-lg flex items-center justify-center shrink-0">
+<aside class="rounded-xl bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 p-6 flex flex-col sm:flex-row gap-5 items-start">
+  <div class="w-12 h-12 rounded-lg bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 font-mono font-semibold text-sm flex items-center justify-center shrink-0">
     MA
   </div>
 
-  <div class="space-y-2.5 flex-1">
+  <div class="space-y-2.5 flex-1 min-w-0">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <div>
-        <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-          {isEn ? 'Written By' : 'Ditulis Oleh'}
+        <p class="font-mono text-[11px] uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+          {isEn ? 'Author' : 'Penulis'}
         </p>
-        <h3 class="text-lg font-bold text-slate-900">Mahardhika Adiningrat</h3>
+        <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight">
+          Mahardhika Adiningrat
+        </h3>
+        <p class="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+          Digital Marketing Manager · Web Developer
+        </p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <a
-          href={`/about?lang=${lang}`}
-          class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-700 hover:border-emerald-600 hover:text-emerald-700 transition-colors"
+          href={`/portfolio?lang=${lang}`}
+          class="px-3 py-1.5 rounded-md border border-neutral-200 dark:border-neutral-800 text-xs font-medium text-neutral-700 dark:text-neutral-300 hover:border-emerald-600 dark:hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
         >
-          {isEn ? 'Author Profile' : 'Profil Penulis'}
+          {isEn ? 'Portfolio' : 'Portofolio'}
         </a>
         <a
           href="https://www.linkedin.com/in/mahardhikaadiningrat/"
           target="_blank"
           rel="noopener noreferrer"
-          class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-emerald-600 transition-colors"
+          class="px-3 py-1.5 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 text-xs font-medium hover:bg-emerald-600 dark:hover:bg-emerald-500 transition-colors"
         >
           LinkedIn ↗
         </a>
       </div>
     </div>
 
-    <p class="text-sm text-slate-600 leading-relaxed">
+    <p class="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
       {isEn
-        ? 'Digital Marketing practitioner based in Bali specializing in AI workflows, Search Engine Optimization (SEO), Generative Engine Optimization (GEO), and performance-driven growth systems.'
-        : 'Praktisi Digital Marketing berbasis di Bali dengan fokus pada otomasi AI, Search Engine Optimization (SEO), Generative Engine Optimization (GEO), dan sistem pertumbuhan bisnis berbasis data.'}
+        ? 'Digital Marketing Manager & Web Developer based in Bali specializing in AI workflows, Search Engine Optimization (SEO), Generative Engine Optimization (GEO), and performance-driven growth systems.'
+        : 'Digital Marketing Manager & Web Developer berbasis di Bali dengan fokus pada otomasi AI, Search Engine Optimization (SEO), Generative Engine Optimization (GEO), dan sistem pertumbuhan bisnis berbasis data.'}
     </p>
   </div>
 </aside>

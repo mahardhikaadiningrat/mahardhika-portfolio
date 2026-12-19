@@ -1,0 +1,219 @@
+---
+export interface FilterOption {
+  key: string;
+  label: string;
+  match: string[];
+}
+
+export interface Props {
+  lang: 'id' | 'en';
+  initialCategory?: string;
+  showSearch?: boolean;
+  targetContainerId?: string;
+}
+
+const {
+  lang,
+  initialCategory = 'all',
+  showSearch = false,
+  targetContainerId = 'articles-feed',
+} = Astro.props;
+
+const isEn = lang === 'en';
+
+const filters: FilterOption[] = [
+  { key: 'all', label: isEn ? 'All' : 'Semua', match: ['*'] },
+  { key: 'Digital Marketing', label: 'Digital Marketing', match: ['Digital Marketing'] },
+  { key: 'AI Updates', label: 'AI Updates', match: ['AI', 'Tech'] },
+  { key: 'SEO & GEO', label: 'SEO & GEO', match: ['SEO', 'GEO'] },
+  { key: 'Web Dev', label: 'Web Dev', match: ['Web Dev'] },
+];
+
+// Normalize URL category param (e.g. 'AI' or 'Tech' -> 'AI Updates', 'SEO' or 'GEO' -> 'SEO & GEO')
+let resolvedInitial = 'all';
+if (initialCategory) {
+  const found = filters.find(
+    (f) => f.key === initialCategory || f.match.includes(initialCategory)
+  );
+  if (found) resolvedInitial = found.key;
+}
+---
+
+<div
+  class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-neutral-200 dark:border-neutral-800"
+  data-category-filter-root
+  data-target-container={targetContainerId}
+  data-initial-category={resolvedInitial}
+>
+  <div
+    class="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    role="tablist"
+    aria-label={isEn ? 'Filter articles by category' : 'Filter artikel berdasarkan kategori'}
+  >
+    {filters.map((f) => {
+      const isActive = resolvedInitial === f.key;
+      return (
+        <button
+          type="button"
+          role="tab"
+          aria-selected={isActive ? 'true' : 'false'}
+          data-filter-key={f.key}
+          data-filter-match={f.match.join(',')}
+          class={`filter-pill shrink-0 px-3 py-1.5 rounded-md font-mono text-xs transition-colors cursor-pointer ${
+            isActive
+              ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30 font-medium'
+              : 'text-neutral-600 dark:text-neutral-400 border border-transparent hover:text-neutral-900 dark:hover:text-neutral-100 hover:bg-neutral-100 dark:hover:bg-neutral-900'
+          }`}
+        >
+          {f.label}
+        </button>
+      );
+    })}
+  </div>
+
+  {showSearch && (
+    <div class="relative w-full sm:w-64 shrink-0">
+      <svg
+        class="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+      >
+        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0Z" />
+      </svg>
+      <input
+        id="article-search-input"
+        type="search"
+        placeholder={isEn ? 'Search articles...' : 'Cari artikel...'}
+        aria-label={isEn ? 'Search articles' : 'Cari artikel'}
+        class="w-full pl-8 pr-3 py-1.5 rounded-md bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 text-xs text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-500 transition-colors"
+      />
+    </div>
+  )}
+</div>
+
+<script is:inline>
+  (() => {
+    function initCategoryFilters() {
+      const roots = document.querySelectorAll('[data-category-filter-root]');
+      roots.forEach((root) => {
+        if (root.getAttribute('data-filter-initialized') === 'true') return;
+        const targetId = root.getAttribute('data-target-container') || 'articles-feed';
+        const container = document.getElementById(targetId);
+        if (!container) return;
+        root.setAttribute('data-filter-initialized', 'true');
+
+        const pills = Array.from(root.querySelectorAll('.filter-pill'));
+        const searchInput = root.querySelector('#article-search-input');
+        const emptyEl = document.getElementById(`${targetId}-empty`);
+        const loadMoreBtn = document.getElementById(`${targetId}-load-more`);
+
+        let currentMatch = ['*'];
+        let currentQuery = '';
+
+        const initialKey = root.getAttribute('data-initial-category') || 'all';
+        const initialPill = pills.find((p) => p.getAttribute('data-filter-key') === initialKey);
+        if (initialPill) {
+          currentMatch = (initialPill.getAttribute('data-filter-match') || '*').split(',');
+        }
+
+        function applyFilters() {
+          const items = Array.from(container.querySelectorAll('[data-article-item]'));
+          let visibleCount = 0;
+
+          items.forEach((item) => {
+            const cat = item.getAttribute('data-category') || '';
+            const text = item.getAttribute('data-search') || '';
+            const matchesCategory = currentMatch.includes('*') || currentMatch.includes(cat);
+            const matchesSearch = !currentQuery || text.includes(currentQuery);
+
+            const isPaginatedHidden = item.getAttribute('data-paginated-hidden') === 'true';
+            const shouldShow = matchesCategory && matchesSearch && !isPaginatedHidden;
+
+            item.classList.toggle('hidden', !shouldShow);
+            if (matchesCategory && matchesSearch) visibleCount += 1;
+          });
+
+          const groups = Array.from(container.querySelectorAll('[data-article-group]'));
+          groups.forEach((group) => {
+            const visibleInGroup = group.querySelectorAll('[data-article-item]:not(.hidden)').length;
+            group.classList.toggle('hidden', visibleInGroup === 0);
+          });
+
+          if (emptyEl) {
+            emptyEl.classList.toggle('hidden', visibleCount > 0);
+          }
+
+          if (loadMoreBtn && (currentQuery || !currentMatch.includes('*'))) {
+            items.forEach((item) => {
+              const cat = item.getAttribute('data-category') || '';
+              const text = item.getAttribute('data-search') || '';
+              const matchesCategory = currentMatch.includes('*') || currentMatch.includes(cat);
+              const matchesSearch = !currentQuery || text.includes(currentQuery);
+              item.classList.toggle('hidden', !(matchesCategory && matchesSearch));
+            });
+            groups.forEach((group) => {
+              const visibleInGroup = group.querySelectorAll('[data-article-item]:not(.hidden)').length;
+              group.classList.toggle('hidden', visibleInGroup === 0);
+            });
+            loadMoreBtn.classList.add('hidden');
+          } else if (loadMoreBtn) {
+            const hasHiddenByPagination = items.some(
+              (item) => item.getAttribute('data-paginated-hidden') === 'true'
+            );
+            loadMoreBtn.classList.toggle('hidden', !hasHiddenByPagination);
+          }
+        }
+
+        const activeClasses = [
+          'bg-emerald-500/10',
+          'text-emerald-700',
+          'dark:text-emerald-400',
+          'border-emerald-500/30',
+          'font-medium',
+        ];
+        const inactiveClasses = [
+          'text-neutral-600',
+          'dark:text-neutral-400',
+          'border-transparent',
+          'hover:text-neutral-900',
+          'dark:hover:text-neutral-100',
+          'hover:bg-neutral-100',
+          'dark:hover:bg-neutral-900',
+        ];
+
+        pills.forEach((pill) => {
+          pill.addEventListener('click', () => {
+            currentMatch = (pill.getAttribute('data-filter-match') || '*').split(',');
+
+            pills.forEach((p) => {
+              const isSelected = p === pill;
+              p.setAttribute('aria-selected', String(isSelected));
+              activeClasses.forEach((c) => p.classList.toggle(c, isSelected));
+              inactiveClasses.forEach((c) => p.classList.toggle(c, !isSelected));
+            });
+
+            applyFilters();
+          });
+        });
+
+        searchInput?.addEventListener('input', (e) => {
+          currentQuery = String(e.target?.value || '').trim().toLowerCase();
+          applyFilters();
+        });
+
+        if (!currentMatch.includes('*')) {
+          applyFilters();
+        }
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initCategoryFilters);
+    } else {
+      initCategoryFilters();
+    }
+  })();
+</script>

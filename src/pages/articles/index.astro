@@ -1,14 +1,12 @@
 ---
 import '../../styles/global.css';
 import BaseHead from '../../components/BaseHead.astro';
-import Header from '../../components/Header.astro';
+import BlogHeader from '../../components/BlogHeader.astro';
 import Footer from '../../components/Footer.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
+import CategoryFilter from '../../components/CategoryFilter.astro';
 import { getActiveLang, getTranslatedArticlesBatch } from '../../lib/translator';
-import {
-  getPublishedArticles,
-  WORK_CATEGORIES,
-} from '../../lib/articles';
+import { getPublishedArticles, type ArticleRecord } from '../../lib/articles';
 
 export const prerender = false;
 
@@ -23,28 +21,55 @@ if (rawCategory === 'Perspektif') {
   return Astro.redirect(`/perspektif?lang=${lang}`, 302);
 }
 
-const isWorkCategory = (WORK_CATEGORIES as readonly string[]).includes(rawCategory);
-const activeCategory =
-  rawCategory === 'SEO & GEO' || isWorkCategory ? rawCategory : '';
-
-const rawArticles = await getPublishedArticles(activeCategory || 'work');
+// Load all published articles so client-side instant filter & search work across the full archive
+const rawArticles = await getPublishedArticles();
 const articles = isEn ? await getTranslatedArticlesBatch(rawArticles) : rawArticles;
 
+const headerActivePath =
+  rawCategory === 'AI' || rawCategory === 'Tech' || rawCategory === 'AI Updates'
+    ? '/ai-tech'
+    : rawCategory === 'SEO' || rawCategory === 'GEO' || rawCategory === 'SEO & GEO'
+      ? '/seo-geo'
+      : rawCategory === 'Web Dev'
+        ? '/web-dev'
+        : '/articles';
+
+// Group articles chronologically by Month Year (e.g. "Desember 2026")
+const INITIAL_VISIBLE_LIMIT = 10;
+interface ArticleGroup {
+  label: string;
+  items: { article: ArticleRecord; globalIndex: number }[];
+}
+
+const groupsMap = new Map<string, ArticleGroup>();
+articles.forEach((article, idx) => {
+  const dateObj = new Date(article.published_at || article.created_at);
+  const label = dateObj.toLocaleDateString(isEn ? 'en-US' : 'id-ID', {
+    year: 'numeric',
+    month: 'long',
+  });
+  if (!groupsMap.has(label)) {
+    groupsMap.set(label, { label, items: [] });
+  }
+  groupsMap.get(label)!.items.push({ article, globalIndex: idx });
+});
+const groupedArticles = Array.from(groupsMap.values());
+
 const t = {
-  title: activeCategory
-    ? `${activeCategory} — ${isEn ? 'Articles' : 'Artikel'} | Mahardhika Adiningrat`
-    : `${isEn ? 'Articles & Insights' : 'Artikel & Berita'} — Mahardhika Adiningrat`,
+  title: rawCategory
+    ? `${rawCategory} — ${isEn ? 'Articles & Updates' : 'Artikel & Pembaruan'} | Mahardhika Adiningrat`
+    : `${isEn ? 'Articles & Updates' : 'Artikel & Pembaruan'} — Mahardhika Adiningrat`,
   desc: isEn
-    ? 'Curated articles, field notes, and news on Digital Marketing, Web Dev, SEO, GEO, AI, and Tech.'
-    : 'Kumpulan artikel, catatan lapangan, dan berita seputar Digital Marketing, Web Dev, SEO, GEO, AI, dan Tech.',
-  heading: isEn ? 'Articles & News' : 'Artikel & Berita',
+    ? 'Archive of articles, field notes, and updates on Digital Marketing, Artificial Intelligence, SEO, GEO, and Web Development.'
+    : 'Arsip artikel, catatan lapangan, dan pembaruan seputar Digital Marketing, AI, SEO, GEO, dan Web Development.',
+  heading: isEn ? 'Articles & Updates' : 'Artikel & Pembaruan',
   sub: isEn
-    ? 'Filter by topic to explore practical guides, experiments, and tech analysis.'
-    : 'Pilih kategori topik untuk membaca panduan praktis, eksperimen, dan analisis teknologi.',
-  all: isEn ? 'All' : 'Semua',
+    ? 'Search or filter by topic to explore guides, experiments, and technical notes.'
+    : 'Cari atau saring berdasarkan kategori untuk membaca panduan praktis, eksperimen, dan catatan teknis.',
   empty: isEn
-    ? 'No published articles in this category yet.'
-    : 'Belum ada artikel yang diterbitkan pada kategori ini.',
+    ? 'No articles match your search or category filter.'
+    : 'Tidak ada artikel yang cocok dengan pencarian atau filter kategori.',
+  loadMore: isEn ? 'Load more articles' : 'Muat lebih banyak',
 };
 ---
 
@@ -54,61 +79,107 @@ const t = {
       title={t.title}
       description={t.desc}
       lang={lang}
-      canonicalPath={activeCategory ? `/articles?category=${encodeURIComponent(activeCategory)}` : '/articles'}
+      canonicalPath={rawCategory ? `/articles?category=${encodeURIComponent(rawCategory)}` : '/articles'}
     />
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
-    <Header lang={lang} activePath="/articles" />
+  <body class="bg-[#FAFAFA] dark:bg-[#0A0A0A] text-[#111111] dark:text-[#EDEDED] antialiased min-h-screen flex flex-col">
+    <BlogHeader lang={lang} activePath={headerActivePath} />
 
-    <main class="flex-1 max-w-5xl w-full mx-auto px-6 py-12 md:py-16 space-y-10">
-      <header class="space-y-4">
-        <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-900">
+    <main class="flex-1 max-w-5xl w-full mx-auto px-5 sm:px-6 py-12 md:py-16 space-y-8">
+      <header class="space-y-3">
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-neutral-900 dark:text-neutral-100">
           {t.heading}
         </h1>
-        <p class="text-sm md:text-base text-slate-600 max-w-2xl">
+        <p class="text-sm sm:text-[15px] text-neutral-600 dark:text-neutral-400 max-w-2xl leading-relaxed">
           {t.sub}
         </p>
-
-        <!-- Category Filter -->
-        <nav aria-label="Article categories" class="flex flex-wrap gap-2 pt-2">
-          <a
-            href={`/articles?lang=${lang}`}
-            class={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-              !activeCategory
-                ? 'bg-slate-900 text-white'
-                : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-600 hover:text-emerald-700'
-            }`}
-          >
-            {t.all}
-          </a>
-          {WORK_CATEGORIES.map((cat) => (
-            <a
-              href={`/articles?category=${encodeURIComponent(cat)}&lang=${lang}`}
-              class={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
-                activeCategory === cat
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-white text-slate-700 border border-slate-200 hover:border-emerald-600 hover:text-emerald-700'
-              }`}
-            >
-              {cat}
-            </a>
-          ))}
-        </nav>
       </header>
 
+      <CategoryFilter
+        lang={lang}
+        initialCategory={rawCategory || 'all'}
+        showSearch={true}
+        targetContainerId="articles-index-feed"
+      />
+
       {articles.length > 0 ? (
-        <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {articles.map((article) => (
-            <ArticleCard article={article} lang={lang} />
+        <div id="articles-index-feed" class="space-y-10">
+          {groupedArticles.map((group) => (
+            <section data-article-group class="space-y-2">
+              <h2 class="font-mono text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500 pb-2 border-b border-neutral-200 dark:border-neutral-800">
+                {group.label}
+              </h2>
+              <div>
+                {group.items.map(({ article, globalIndex }) => {
+                  const isBeyondInitial = globalIndex >= INITIAL_VISIBLE_LIMIT;
+                  return (
+                    <div
+                      data-paginated-wrap={isBeyondInitial ? 'true' : undefined}
+                      class={isBeyondInitial ? 'hidden' : ''}
+                    >
+                      <ArticleCard article={article} lang={lang} variant="row" />
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
           ))}
-        </section>
+        </div>
       ) : (
-        <section class="rounded-2xl bg-white border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
+        <section class="rounded-xl bg-white dark:bg-[#111111] border border-dashed border-neutral-300 dark:border-neutral-800 p-10 text-center text-sm text-neutral-500 dark:text-neutral-400">
           {t.empty}
         </section>
+      )}
+
+      <div
+        id="articles-index-feed-empty"
+        class="hidden rounded-xl bg-white dark:bg-[#111111] border border-dashed border-neutral-300 dark:border-neutral-800 p-10 text-center text-sm text-neutral-500 dark:text-neutral-400"
+      >
+        {t.empty}
+      </div>
+
+      {articles.length > INITIAL_VISIBLE_LIMIT && (
+        <div class="pt-4 flex justify-center">
+          <button
+            id="articles-index-feed-load-more"
+            type="button"
+            class="px-5 py-2 rounded-md border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-[#111111] font-mono text-xs text-neutral-700 dark:text-neutral-300 hover:border-emerald-600 dark:hover:border-emerald-500 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors cursor-pointer"
+          >
+            {t.loadMore}
+          </button>
+        </div>
       )}
     </main>
 
     <Footer lang={lang} />
+
+    <script is:inline>
+      (() => {
+        const loadMoreBtn = document.getElementById('articles-index-feed-load-more');
+        const feed = document.getElementById('articles-index-feed');
+        if (!loadMoreBtn || !feed) return;
+
+        // Mark paginated items on the inner article element so CategoryFilter knows about them
+        const wrapped = Array.from(feed.querySelectorAll('[data-paginated-wrap="true"]'));
+        wrapped.forEach((w) => {
+          const inner = w.querySelector('[data-article-item]');
+          if (inner) inner.setAttribute('data-paginated-hidden', 'true');
+        });
+
+        loadMoreBtn.addEventListener('click', () => {
+          wrapped.forEach((w) => {
+            w.classList.remove('hidden');
+            const inner = w.querySelector('[data-article-item]');
+            if (inner) {
+              inner.removeAttribute('data-paginated-hidden');
+              inner.classList.remove('hidden');
+            }
+          });
+          const groups = Array.from(feed.querySelectorAll('[data-article-group]'));
+          groups.forEach((g) => g.classList.remove('hidden'));
+          loadMoreBtn.classList.add('hidden');
+        });
+      })();
+    </script>
   </body>
 </html>

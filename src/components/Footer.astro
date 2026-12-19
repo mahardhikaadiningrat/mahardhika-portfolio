@@ -12,27 +12,29 @@ const year = new Date().getFullYear();
 const topics = ARTICLE_CATEGORIES;
 ---
 
-<footer class="border-t border-slate-200 bg-white mt-20">
-  <div class="max-w-5xl mx-auto px-6 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
-    <div class="space-y-3">
-      <div class="flex items-center gap-2.5">
-        <span class="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-xs flex items-center justify-center">
+<footer class="border-t border-neutral-200 dark:border-neutral-800 bg-[#FAFAFA] dark:bg-[#0A0A0A] mt-20">
+  <div class="max-w-5xl mx-auto px-5 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-12 gap-8">
+    <div class="md:col-span-5 space-y-3">
+      <a href={`/?lang=${lang}`} class="inline-flex items-center gap-2.5 group">
+        <span class="w-7 h-7 rounded-md bg-neutral-900 dark:bg-neutral-100 text-white dark:text-neutral-950 font-mono font-semibold text-xs flex items-center justify-center group-hover:bg-emerald-600 dark:group-hover:bg-emerald-500 transition-colors">
           MA
         </span>
-        <span class="font-bold text-slate-900 text-sm">Mahardhika Adiningrat</span>
-      </div>
-      <p class="text-xs text-slate-500 leading-relaxed max-w-xs">
+        <span class="font-semibold text-neutral-900 dark:text-neutral-100 text-sm tracking-tight">
+          Mahardhika Adiningrat
+        </span>
+      </a>
+      <p class="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed max-w-xs">
         {isEn
-          ? 'Personal publication sharing practical notes, tech reviews, and perspectives on Digital Marketing, Web Dev, SEO, GEO, AI, and hybrid life in Bali.'
-          : 'Publikasi pribadi yang membahas catatan praktis, ulasan teknologi & WFC, serta perspektif seputar Digital Marketing, Web Dev, SEO, GEO, dan AI.'}
+          ? 'Digital publication covering Digital Marketing, Artificial Intelligence, SEO, Generative Engine Optimization (GEO), and modern Web Development.'
+          : 'Publikasi digital seputar Digital Marketing, Kecerdasan Buatan (AI), SEO, Generative Engine Optimization (GEO), dan Web Development.'}
       </p>
     </div>
 
-    <div class="space-y-2.5">
-      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-        {isEn ? 'Topics' : 'Topik Utama'}
+    <div class="md:col-span-4 space-y-3">
+      <h3 class="font-mono text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+        {isEn ? 'Categories' : 'Kategori'}
       </h3>
-      <ul class="flex flex-wrap gap-x-4 gap-y-1.5 text-sm text-slate-600">
+      <ul class="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] text-neutral-600 dark:text-neutral-400">
         {topics.map((topic) => {
           const href =
             topic === 'Review'
@@ -42,7 +44,7 @@ const topics = ARTICLE_CATEGORIES;
                 : `/articles?category=${encodeURIComponent(topic)}&lang=${lang}`;
           return (
             <li>
-              <a href={href} class="hover:text-emerald-700 transition-colors">
+              <a href={href} class="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
                 {getCategoryLabel(topic, lang)}
               </a>
             </li>
@@ -51,24 +53,27 @@ const topics = ARTICLE_CATEGORIES;
       </ul>
     </div>
 
-    <div class="space-y-2.5">
-      <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">
-        {isEn ? 'Publication & Connect' : 'Publikasi & Kontak'}
+    <div class="md:col-span-3 space-y-3">
+      <h3 class="font-mono text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+        {isEn ? 'Publication & Archive' : 'Publikasi & Arsip'}
       </h3>
-      <ul class="space-y-1.5 text-sm text-slate-600">
+      <ul class="space-y-2 text-[13px] text-neutral-600 dark:text-neutral-400">
         <li>
-          <a href={`/articles?lang=${lang}`} class="hover:text-emerald-700 transition-colors">
+          <a href={`/articles?lang=${lang}`} class="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
             {isEn ? 'All Articles' : 'Semua Artikel'}
           </a>
         </li>
         <li>
-          <a href={`/about?lang=${lang}`} class="hover:text-emerald-700 transition-colors">
-            {isEn ? 'About Author' : 'Tentang Penulis'}
+          <a href={`/about?lang=${lang}`} class="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
+            {isEn ? 'About' : 'Tentang'}
           </a>
         </li>
         <li>
-          <a href="/privacy-policy" class="hover:text-emerald-700 transition-colors">
-            Privacy Policy
+          <a
+            href={`/portfolio?lang=${lang}`}
+            class="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+          >
+            {isEn ? 'Portfolio & Case Studies' : 'Portfolio & Case Studies'}
           </a>
         </li>
         <li>
@@ -76,19 +81,24 @@ const topics = ARTICLE_CATEGORIES;
             href="https://www.linkedin.com/in/mahardhikaadiningrat/"
             target="_blank"
             rel="noopener noreferrer"
-            class="hover:text-emerald-700 transition-colors"
+            class="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
           >
             LinkedIn ↗
+          </a>
+        </li>
+        <li>
+          <a href="/privacy-policy" class="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
+            Privacy Policy
           </a>
         </li>
       </ul>
     </div>
   </div>
 
-  <div class="border-t border-slate-100 py-5 px-6">
-    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+  <div class="border-t border-neutral-200 dark:border-neutral-800 py-5 px-5 sm:px-6">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
       <span>© {year} Mahardhika Adiningrat. {isEn ? 'All rights reserved.' : 'Hak cipta dilindungi.'}</span>
-      <span>Digital Marketing • Web Dev • SEO • GEO • AI • Tech • Review • {isEn ? 'Perspectives' : 'Perspektif'}</span>
+      <span>Digital Marketing · AI · SEO · GEO · Web Dev</span>
     </div>
   </div>
 </footer>

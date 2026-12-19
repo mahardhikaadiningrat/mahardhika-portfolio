@@ -23,6 +23,9 @@ const {
 
 const siteOrigin = Astro.site ? Astro.site.toString().replace(/\/$/, '') : Astro.url.origin;
 const canonicalUrl = `${siteOrigin}${canonicalPath}`;
+const separator = canonicalPath.includes('?') ? '&' : '?';
+const idHref = `${siteOrigin}${canonicalPath}${separator}lang=id`;
+const enHref = `${siteOrigin}${canonicalPath}${separator}lang=en`;
 const schemas = schema ? (Array.isArray(schema) ? schema : [schema]) : [];
 ---
 
@@ -31,9 +34,22 @@ const schemas = schema ? (Array.isArray(schema) ? schema : [schema]) : [];
 <title>{title}</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="canonical" href={canonicalUrl} />
+<link rel="alternate" hreflang="id" href={idHref} />
+<link rel="alternate" hreflang="en" href={enHref} />
+<link rel="alternate" hreflang="x-default" href={canonicalUrl} />
+
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+/>
+
 <meta name="description" content={description} />
+<meta name="author" content="Mahardhika Adiningrat" />
 <meta name="robots" content={robots} />
 
+<meta property="og:site_name" content="Mahardhika Adiningrat" />
 <meta property="og:type" content={ogType} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
@@ -45,6 +61,19 @@ const schemas = schema ? (Array.isArray(schema) ? schema : [schema]) : [];
 <meta name="twitter:title" content={title} />
 <meta name="twitter:description" content={description} />
 {ogImage && <meta name="twitter:image" content={ogImage} />}
+
+<script is:inline>
+  (() => {
+    try {
+      const saved = localStorage.getItem('theme');
+      if (saved === 'dark') {
+        document.documentElement.classList.add('dark');
+      } else {
+        document.documentElement.classList.remove('dark');
+      }
+    } catch {}
+  })();
+</script>
 
 {schemas.map((item) => (
   <script type="application/ld+json" set:html={JSON.stringify(item)} />

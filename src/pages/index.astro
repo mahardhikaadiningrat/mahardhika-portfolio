@@ -1,16 +1,12 @@
 ---
 import '../styles/global.css';
 import BaseHead from '../components/BaseHead.astro';
-import Header from '../components/Header.astro';
+import BlogHeader from '../components/BlogHeader.astro';
 import Footer from '../components/Footer.astro';
 import ArticleCard from '../components/ArticleCard.astro';
+import CategoryFilter from '../components/CategoryFilter.astro';
 import { getActiveLang, getTranslatedArticlesBatch } from '../lib/translator';
-import {
-  getCategoryLabel,
-  getPublishedArticles,
-  PERSONAL_CATEGORIES,
-  WORK_CATEGORIES,
-} from '../lib/articles';
+import { getPublishedArticles } from '../lib/articles';
 
 export const prerender = false;
 
@@ -20,56 +16,18 @@ const isEn = lang === 'en';
 const rawArticles = await getPublishedArticles();
 const articles = isEn ? await getTranslatedArticlesBatch(rawArticles) : rawArticles;
 
-const workSet = new Set<string>(WORK_CATEGORIES);
-const personalSet = new Set<string>(PERSONAL_CATEGORIES);
-
-const workArticles = articles.filter((a) => workSet.has(a.category));
-const personalArticles = articles.filter((a) => personalSet.has(a.category));
-
-const featuredArticle =
-  workArticles.find((a) => a.is_featured) ||
-  articles.find((a) => a.is_featured) ||
-  workArticles[0] ||
-  articles[0] ||
-  null;
-
-const latestWorkArticles = featuredArticle
-  ? workArticles.filter((a) => a.id !== featuredArticle.id).slice(0, 4)
-  : [];
-
-const latestPersonalArticles = featuredArticle
-  ? personalArticles.filter((a) => a.id !== featuredArticle.id).slice(0, 4)
-  : [];
-
-const heroTags = [
-  { label: 'Digital Marketing', category: 'Digital Marketing' },
-  { label: 'Web Dev', category: 'Web Dev' },
-  { label: 'SEO & GEO', category: 'SEO & GEO' },
-  { label: 'AI', category: 'AI' },
-  { label: 'Tech', category: 'Tech' },
-];
-
 const t = {
   title: isEn
-    ? 'Mahardhika Adiningrat — Digital Marketing, Web Dev, SEO, GEO, AI, Tech & Perspectives'
-    : 'Mahardhika Adiningrat — Publikasi Digital Marketing, Web Dev, SEO, GEO, AI, Tech & Perspektif',
+    ? 'Mahardhika Adiningrat — Digital Marketing, AI, SEO, GEO & Web Development'
+    : 'Mahardhika Adiningrat — Publikasi Digital Marketing, AI, SEO, GEO & Web Dev',
   desc: isEn
-    ? 'Practical notes, tech & Bali WFC reviews, and perspectives on Digital Marketing, Web Dev, SEO, GEO, and AI by Mahardhika Adiningrat.'
-    : 'Catatan praktis, ulasan tech & tempat WFC di Bali, serta perspektif seputar Digital Marketing, Web Dev, SEO, GEO, dan AI oleh Mahardhika Adiningrat.',
-  badge: isEn ? 'Personal Publication' : 'Publikasi Pribadi',
-  heroTitle: isEn
-    ? 'Notes on Digital Growth, Tech, Reviews & Perspectives.'
-    : 'Catatan Digital Marketing, Web Dev, Tech, Review & Perspektif.',
-  heroSub: isEn
-    ? 'Field notes and experiments on SEO, GEO, AI, and modern web development—alongside hands-on gadget takes, Bali WFC spot reviews, and social perspectives.'
-    : 'Catatan praktis dan eksperimen seputar SEO, GEO, AI, dan pengembangan web modern—lengkap dengan bahasan gadget, review tempat WFC di Bali, dan perspektif sosial.',
-  ctaRead: isEn ? 'Read Latest Articles' : 'Baca Artikel Terbaru',
-  ctaAbout: isEn ? 'About Author' : 'Tentang Penulis',
-  featuredLabel: isEn ? 'Featured Insight' : 'Artikel Pilihan',
-  latestLabel: isEn ? 'Work, Tech & Growth' : 'Profesional, Tech & Growth',
-  beyondLabel: isEn ? 'Reviews & Perspectives' : 'Review & Perspektif',
-  viewAll: isEn ? 'View all →' : 'Lihat semua →',
-  emptyTitle: isEn ? 'Articles are being prepared' : 'Artikel Sedang Disiapkan',
+    ? 'Editorial notes, news, and deep dives on Digital Marketing, Artificial Intelligence, SEO, Generative Engine Optimization (GEO), and Web Development.'
+    : 'Artikel, berita, dan catatan praktis seputar Digital Marketing, Kecerdasan Buatan (AI), SEO, Generative Engine Optimization (GEO), dan Web Development.',
+  viewAll: isEn ? 'Full archive →' : 'Arsip lengkap →',
+  emptyFilter: isEn
+    ? 'No articles match this category yet.'
+    : 'Belum ada artikel untuk kategori ini.',
+  emptyTitle: isEn ? 'Publications are being prepared' : 'Publikasi Sedang Disiapkan',
   emptyDesc: isEn
     ? 'No published articles yet. Sign in to /admin to publish your first article.'
     : 'Belum ada artikel yang diterbitkan. Masuk ke /admin untuk menerbitkan artikel pertama.',
@@ -89,15 +47,14 @@ const schema = [
     '@type': 'Person',
     name: 'Mahardhika Adiningrat',
     url: 'https://mahardhikaadiningrat.my.id/about',
-    jobTitle: 'Digital Marketing Practitioner',
+    jobTitle: 'Digital Marketing Manager & Web Developer',
     sameAs: ['https://www.linkedin.com/in/mahardhikaadiningrat/'],
     knowsAbout: [
       'Digital Marketing',
-      'Web Development',
-      'SEO',
-      'Generative Engine Optimization',
       'Artificial Intelligence',
-      'Consumer Technology',
+      'Search Engine Optimization',
+      'Generative Engine Optimization',
+      'Web Development',
     ],
   },
 ];
@@ -113,117 +70,44 @@ const schema = [
       schema={schema}
     />
   </head>
-  <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
-    <Header lang={lang} activePath="/" />
+  <body class="bg-[#FAFAFA] dark:bg-[#0A0A0A] text-[#111111] dark:text-[#EDEDED] antialiased min-h-screen flex flex-col">
+    <BlogHeader lang={lang} activePath="/" />
 
-    <main class="flex-1 max-w-5xl w-full mx-auto px-6 py-12 md:py-16 space-y-16">
-      <!-- Editorial Hero -->
-      <section class="space-y-6 max-w-3xl">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-600"></span>
-          <span>{t.badge}</span>
-        </div>
+    <main class="flex-1 max-w-5xl w-full mx-auto px-5 sm:px-6 py-8 md:py-12 space-y-6">
+      {articles.length > 0 ? (
+        <section class="space-y-4">
+          <div class="flex items-center justify-between gap-4">
+            <h1 class="sr-only">{t.title}</h1>
+          </div>
 
-        <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-slate-900 leading-[1.15]">
-          {t.heroTitle}
-        </h1>
+          <CategoryFilter lang={lang} showSearch={true} targetContainerId="homepage-articles-feed" />
 
-        <p class="text-base md:text-lg text-slate-600 leading-relaxed">
-          {t.heroSub}
-        </p>
+          <div id="homepage-articles-feed">
+            {articles.map((article) => (
+              <ArticleCard article={article} lang={lang} variant="row" />
+            ))}
+          </div>
 
-        <!-- Topic Pills -->
-        <div class="flex flex-wrap items-center gap-2 pt-1">
-          {heroTags.map((tag) => (
+          <div
+            id="homepage-articles-feed-empty"
+            class="hidden py-10 text-center border border-dashed border-neutral-200 dark:border-neutral-800 rounded-lg text-sm text-neutral-500 dark:text-neutral-400"
+          >
+            {t.emptyFilter}
+          </div>
+
+          <div class="pt-4 border-t border-neutral-200 dark:border-neutral-800 flex justify-end">
             <a
-              href={`/articles?category=${encodeURIComponent(tag.category)}&lang=${lang}`}
-              class="px-3.5 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-semibold text-slate-700 hover:border-emerald-600 hover:text-emerald-700 transition-colors"
+              href={`/articles?lang=${lang}`}
+              class="font-mono text-xs text-neutral-500 dark:text-neutral-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
             >
-              {tag.label}
+              {t.viewAll}
             </a>
-          ))}
-        </div>
-
-        <div class="flex flex-wrap items-center gap-3 pt-2">
-          <a
-            href={`/articles?lang=${lang}`}
-            class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-emerald-600 transition-colors"
-          >
-            {t.ctaRead}
-          </a>
-          <a
-            href={`/about?lang=${lang}`}
-            class="px-5 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 text-sm font-semibold hover:border-slate-400 transition-colors"
-          >
-            {t.ctaAbout}
-          </a>
-        </div>
-      </section>
-
-      {featuredArticle ? (
-        <>
-          <!-- Featured Article -->
-          <section class="space-y-4">
-            <div class="flex items-center justify-between">
-              <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-700">
-                {t.featuredLabel}
-              </h2>
-            </div>
-            <ArticleCard article={featuredArticle} lang={lang} featured={true} />
-          </section>
-
-          <!-- Latest Work & Tech Articles Feed -->
-          {latestWorkArticles.length > 0 && (
-            <section class="space-y-6">
-              <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h2 class="text-xl font-bold tracking-tight text-slate-900">
-                  {t.latestLabel}
-                </h2>
-                <a
-                  href={`/articles?lang=${lang}`}
-                  class="text-xs font-bold text-emerald-700 hover:underline"
-                >
-                  {t.viewAll}
-                </a>
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {latestWorkArticles.map((article) => (
-                  <ArticleCard article={article} lang={lang} />
-                ))}
-              </div>
-            </section>
-          )}
-
-          <!-- Reviews & Perspectives Feed -->
-          {latestPersonalArticles.length > 0 && (
-            <section class="space-y-6">
-              <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-                <h2 class="text-xl font-bold tracking-tight text-slate-900">
-                  {t.beyondLabel}
-                </h2>
-                <div class="flex items-center gap-4 text-xs font-bold">
-                  <a href={`/review?lang=${lang}`} class="text-emerald-700 hover:underline">
-                    Review →
-                  </a>
-                  <a href={`/perspektif?lang=${lang}`} class="text-emerald-700 hover:underline">
-                    {isEn ? 'Perspectives →' : 'Perspektif →'}
-                  </a>
-                </div>
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {latestPersonalArticles.map((article) => (
-                  <ArticleCard article={article} lang={lang} />
-                ))}
-              </div>
-            </section>
-          )}
-        </>
+          </div>
+        </section>
       ) : (
-        <section class="rounded-2xl bg-white border border-dashed border-slate-300 p-10 text-center space-y-2">
-          <h2 class="text-lg font-bold text-slate-900">{t.emptyTitle}</h2>
-          <p class="text-sm text-slate-500 max-w-md mx-auto">{t.emptyDesc}</p>
+        <section class="rounded-xl bg-white dark:bg-[#111111] border border-dashed border-neutral-300 dark:border-neutral-800 p-10 text-center space-y-2">
+          <h1 class="text-base font-semibold text-neutral-900 dark:text-neutral-100">{t.emptyTitle}</h1>
+          <p class="text-sm text-neutral-500 dark:text-neutral-400 max-w-md mx-auto">{t.emptyDesc}</p>
         </section>
       )}
     </main>
