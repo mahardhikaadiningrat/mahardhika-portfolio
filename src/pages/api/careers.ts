@@ -37,7 +37,8 @@ export const GET: APIRoute = async () => {
       headers: { 'Content-Type': 'application/json' },
     });
   } catch (err: any) {
-    return new Response(JSON.stringify({ error: err?.message || 'Gagal memuat data karier' }), {
+    console.error('[API Careers] GET Error:', err);
+    return new Response(JSON.stringify({ error: 'Gagal memuat data karier' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
     });
@@ -115,7 +116,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     }
   } catch (err: any) {
     console.error('[API Careers] Error:', err);
-    return new Response(JSON.stringify({ error: err?.message || 'Gagal menyimpan karier' }), {
+    return new Response(JSON.stringify({ error: 'Gagal menyimpan karier' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
     });
@@ -151,7 +152,7 @@ export const DELETE: APIRoute = async ({ request, cookies, url }) => {
     });
   } catch (err: any) {
     console.error('[API Careers] Delete Error:', err);
-    return new Response(JSON.stringify({ error: err?.message || 'Gagal menghapus karier' }), {
+    return new Response(JSON.stringify({ error: 'Gagal menghapus karier' }), {
       status: 500,
       headers: { 'Content-Type': 'application/json' },
     });
