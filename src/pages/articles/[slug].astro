@@ -8,6 +8,7 @@ import ArticleCard from '../../components/ArticleCard.astro';
 import { getActiveLang, getTranslatedArticle, getTranslatedArticlesBatch } from '../../lib/translator';
 import {
   getArticleBySlug,
+  getCategoryLabel,
   getPublishedArticles,
   renderArticleWithToc,
 } from '../../lib/articles';
@@ -28,10 +29,27 @@ if (!rawArticle) {
 const article = isEn ? await getTranslatedArticle(rawArticle) : rawArticle;
 const { html: contentHtml, headings } = renderArticleWithToc(article.content);
 const hasToc = headings.length > 0;
+const galleryImages = Array.isArray(rawArticle.gallery_images)
+  ? rawArticle.gallery_images.map((u: string) => String(u).trim()).filter(Boolean)
+  : [];
 
 const allPublished = await getPublishedArticles(article.category);
 const rawRelated = allPublished.filter((a) => a.id !== article.id).slice(0, 2);
 const relatedArticles = isEn ? await getTranslatedArticlesBatch(rawRelated) : rawRelated;
+
+const headerActivePath =
+  article.category === 'Review'
+    ? '/review'
+    : article.category === 'Perspektif'
+      ? '/perspektif'
+      : '/articles';
+
+const categoryHref =
+  article.category === 'Review'
+    ? `/review?lang=${lang}`
+    : article.category === 'Perspektif'
+      ? `/perspektif?lang=${lang}`
+      : `/articles?category=${encodeURIComponent(article.category)}&lang=${lang}`;
 
 const publishedDate = new Date(article.published_at || article.created_at);
 const updatedDate = new Date(article.updated_at || article.published_at || article.created_at);
@@ -94,7 +112,7 @@ const articleSchema = {
       ></div>
     </div>
 
-    <Header lang={lang} activePath="/articles" />
+    <Header lang={lang} activePath={headerActivePath} />
 
     <main class={`flex-1 w-full mx-auto px-6 py-10 md:py-14 space-y-10 ${hasToc ? 'max-w-5xl' : 'max-w-3xl'}`}>
       <!-- Breadcrumb -->
@@ -103,15 +121,19 @@ const articleSchema = {
           {isEn ? 'Home' : 'Beranda'}
         </a>
         <span>/</span>
-        <a href={`/articles?lang=${lang}`} class="hover:text-slate-900 font-medium">
-          {isEn ? 'Articles' : 'Artikel'}
-        </a>
-        <span>/</span>
+        {article.category !== 'Review' && article.category !== 'Perspektif' && (
+          <>
+            <a href={`/articles?lang=${lang}`} class="hover:text-slate-900 font-medium">
+              {isEn ? 'Articles' : 'Artikel'}
+            </a>
+            <span>/</span>
+          </>
+        )}
         <a
-          href={`/articles?category=${encodeURIComponent(article.category)}&lang=${lang}`}
+          href={categoryHref}
           class="text-emerald-700 font-semibold hover:underline"
         >
-          {article.category}
+          {getCategoryLabel(article.category, lang)}
         </a>
       </nav>
 
@@ -122,10 +144,10 @@ const articleSchema = {
             <header class="space-y-5">
               <div class="flex flex-wrap items-center gap-2.5 text-xs">
                 <a
-                  href={`/articles?category=${encodeURIComponent(article.category)}&lang=${lang}`}
+                  href={categoryHref}
                   class="px-3 py-1 rounded-full font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
                 >
-                  {article.category}
+                  {getCategoryLabel(article.category, lang)}
                 </a>
                 <time datetime={publishedDate.toISOString()} class="text-slate-500 font-medium">
                   {formattedDate}
@@ -237,6 +259,88 @@ const articleSchema = {
               class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 md:p-10 shadow-2xs text-base transition-all"
               set:html={contentHtml}
             />
+
+            {galleryImages.length > 0 && (
+              <section aria-label={isEn ? 'Photo Gallery' : 'Galeri Foto'} class="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 shadow-2xs space-y-4">
+                <div class="flex items-center justify-between">
+                  <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">
+                    {isEn ? 'Photo Gallery' : 'Galeri Foto'}
+                  </h2>
+                  {galleryImages.length > 1 && (
+                    <div class="flex items-center gap-2">
+                      <span id="gallery-counter" class="text-xs font-semibold text-slate-500 tabular-nums">
+                        1 / {galleryImages.length}
+                      </span>
+                      <button
+                        id="gallery-prev"
+                        type="button"
+                        aria-label={isEn ? 'Previous photo' : 'Foto sebelumnya'}
+                        class="w-8 h-8 rounded-lg border border-slate-200 text-slate-700 hover:border-emerald-600 hover:text-emerald-700 flex items-center justify-center text-sm font-bold cursor-pointer transition-colors"
+                      >
+                        ‹
+                      </button>
+                      <button
+                        id="gallery-next"
+                        type="button"
+                        aria-label={isEn ? 'Next photo' : 'Foto berikutnya'}
+                        class="w-8 h-8 rounded-lg border border-slate-200 text-slate-700 hover:border-emerald-600 hover:text-emerald-700 flex items-center justify-center text-sm font-bold cursor-pointer transition-colors"
+                      >
+                        ›
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {galleryImages.length === 1 ? (
+                  <figure class="rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+                    <img
+                      src={galleryImages[0]}
+                      alt={`${article.title} — 1`}
+                      loading="lazy"
+                      class="w-full max-h-[460px] object-cover"
+                    />
+                  </figure>
+                ) : (
+                  <>
+                    <div
+                      id="gallery-track"
+                      class="flex overflow-x-auto snap-x snap-mandatory scroll-smooth rounded-xl border border-slate-200 bg-slate-100 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    >
+                      {galleryImages.map((imgUrl, idx) => (
+                        <figure class="w-full shrink-0 snap-center">
+                          <img
+                            src={imgUrl}
+                            alt={`${article.title} — ${idx + 1}`}
+                            loading="lazy"
+                            class="w-full h-[260px] sm:h-[380px] object-cover"
+                          />
+                        </figure>
+                      ))}
+                    </div>
+
+                    <div id="gallery-thumbs" class="flex items-center gap-2 overflow-x-auto pb-1">
+                      {galleryImages.map((imgUrl, idx) => (
+                        <button
+                          type="button"
+                          data-gallery-index={idx}
+                          aria-label={`${isEn ? 'View photo' : 'Lihat foto'} ${idx + 1}`}
+                          class={`gallery-thumb shrink-0 w-16 h-12 rounded-lg overflow-hidden border-2 transition-all cursor-pointer ${
+                            idx === 0 ? 'border-emerald-600 opacity-100' : 'border-transparent opacity-60 hover:opacity-100'
+                          }`}
+                        >
+                          <img
+                            src={imgUrl}
+                            alt=""
+                            loading="lazy"
+                            class="w-full h-full object-cover"
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
 
             {Array.isArray(article.tags) && article.tags.length > 0 && (
               <footer class="flex flex-wrap items-center gap-2 pt-2">
@@ -384,6 +488,65 @@ const articleSchema = {
           );
 
           headingEls.forEach((el) => observer.observe(el));
+        }
+
+        // 5. Gallery Slider Controls
+        const galleryTrack = document.getElementById('gallery-track');
+        const galleryPrev = document.getElementById('gallery-prev');
+        const galleryNext = document.getElementById('gallery-next');
+        const galleryCounter = document.getElementById('gallery-counter');
+        const galleryThumbs = Array.from(document.querySelectorAll('.gallery-thumb'));
+
+        if (galleryTrack && galleryThumbs.length > 1) {
+          const totalSlides = galleryThumbs.length;
+          let currentIndex = 0;
+
+          function updateGalleryUI(index) {
+            currentIndex = Math.max(0, Math.min(totalSlides - 1, index));
+            if (galleryCounter) {
+              galleryCounter.textContent = `${currentIndex + 1} / ${totalSlides}`;
+            }
+            galleryThumbs.forEach((thumb, idx) => {
+              const active = idx === currentIndex;
+              thumb.classList.toggle('border-emerald-600', active);
+              thumb.classList.toggle('opacity-100', active);
+              thumb.classList.toggle('border-transparent', !active);
+              thumb.classList.toggle('opacity-60', !active);
+            });
+          }
+
+          function goToSlide(index) {
+            const target = (index + totalSlides) % totalSlides;
+            galleryTrack.scrollTo({
+              left: target * galleryTrack.clientWidth,
+              behavior: 'smooth',
+            });
+            updateGalleryUI(target);
+          }
+
+          galleryPrev?.addEventListener('click', () => goToSlide(currentIndex - 1));
+          galleryNext?.addEventListener('click', () => goToSlide(currentIndex + 1));
+
+          galleryThumbs.forEach((thumb) => {
+            thumb.addEventListener('click', () => {
+              const idx = Number(thumb.getAttribute('data-gallery-index') || 0);
+              goToSlide(idx);
+            });
+          });
+
+          let scrollTimer;
+          galleryTrack.addEventListener(
+            'scroll',
+            () => {
+              clearTimeout(scrollTimer);
+              scrollTimer = setTimeout(() => {
+                const width = galleryTrack.clientWidth || 1;
+                const idx = Math.round(galleryTrack.scrollLeft / width);
+                updateGalleryUI(idx);
+              }, 80);
+            },
+            { passive: true }
+          );
         }
       })();
     </script>

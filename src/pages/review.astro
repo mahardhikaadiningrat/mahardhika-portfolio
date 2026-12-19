@@ -1,0 +1,74 @@
+---
+import '../styles/global.css';
+import BaseHead from '../components/BaseHead.astro';
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import ArticleCard from '../components/ArticleCard.astro';
+import { getActiveLang, getTranslatedArticlesBatch } from '../lib/translator';
+import { getPublishedArticles } from '../lib/articles';
+
+export const prerender = false;
+
+const lang = getActiveLang(Astro.url, Astro.cookies);
+const isEn = lang === 'en';
+
+const rawArticles = await getPublishedArticles('Review');
+const articles = isEn ? await getTranslatedArticlesBatch(rawArticles) : rawArticles;
+
+const t = {
+  title: `Review — Mahardhika Adiningrat`,
+  desc: isEn
+    ? 'Field reviews of Work From Cafe (WFC) spots in Bali, gadgets, and everyday productivity tools by Mahardhika Adiningrat.'
+    : 'Ulasan lapangan tempat Work From Cafe (WFC) di Bali, gadget, serta perangkat kerja sehari-hari oleh Mahardhika Adiningrat.',
+  badge: isEn ? 'Field Notes & Reviews' : 'Catatan Lapangan & Ulasan',
+  heading: 'Review',
+  sub: isEn
+    ? 'Honest reviews of Work From Cafe (WFC) spots across Bali, gadgets, and tools tested in real hybrid work routines.'
+    : 'Ulasan jujur tempat Work From Cafe (WFC) di Bali, gadget, dan berbagai tools yang dipakai langsung dalam ritme kerja hybrid.',
+  empty: isEn
+    ? 'No published reviews yet. Stay tuned for Bali WFC and gadget reviews.'
+    : 'Belum ada artikel review yang diterbitkan.',
+};
+---
+
+<html lang={lang}>
+  <head>
+    <BaseHead
+      title={t.title}
+      description={t.desc}
+      lang={lang}
+      canonicalPath="/review"
+    />
+  </head>
+  <body class="bg-slate-50 text-slate-900 antialiased min-h-screen flex flex-col">
+    <Header lang={lang} activePath="/review" />
+
+    <main class="flex-1 max-w-5xl w-full mx-auto px-6 py-12 md:py-16 space-y-10">
+      <header class="space-y-3">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-700">
+          {t.badge}
+        </span>
+        <h1 class="text-3xl md:text-4xl font-bold tracking-tight text-slate-900">
+          {t.heading}
+        </h1>
+        <p class="text-sm md:text-base text-slate-600 max-w-2xl leading-relaxed">
+          {t.sub}
+        </p>
+      </header>
+
+      {articles.length > 0 ? (
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {articles.map((article) => (
+            <ArticleCard article={article} lang={lang} />
+          ))}
+        </section>
+      ) : (
+        <section class="rounded-2xl bg-white border border-dashed border-slate-300 p-10 text-center text-sm text-slate-500">
+          {t.empty}
+        </section>
+      )}
+    </main>
+
+    <Footer lang={lang} />
+  </body>
+</html>

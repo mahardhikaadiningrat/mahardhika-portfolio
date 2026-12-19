@@ -5,7 +5,12 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import ArticleCard from '../components/ArticleCard.astro';
 import { getActiveLang, getTranslatedArticlesBatch } from '../lib/translator';
-import { ARTICLE_CATEGORIES, getPublishedArticles } from '../lib/articles';
+import {
+  getCategoryLabel,
+  getPublishedArticles,
+  PERSONAL_CATEGORIES,
+  WORK_CATEGORIES,
+} from '../lib/articles';
 
 export const prerender = false;
 
@@ -15,9 +20,25 @@ const isEn = lang === 'en';
 const rawArticles = await getPublishedArticles();
 const articles = isEn ? await getTranslatedArticlesBatch(rawArticles) : rawArticles;
 
-const featuredArticle = articles.find((a) => a.is_featured) || articles[0] || null;
-const latestArticles = featuredArticle
-  ? articles.filter((a) => a.id !== featuredArticle.id).slice(0, 6)
+const workSet = new Set<string>(WORK_CATEGORIES);
+const personalSet = new Set<string>(PERSONAL_CATEGORIES);
+
+const workArticles = articles.filter((a) => workSet.has(a.category));
+const personalArticles = articles.filter((a) => personalSet.has(a.category));
+
+const featuredArticle =
+  workArticles.find((a) => a.is_featured) ||
+  articles.find((a) => a.is_featured) ||
+  workArticles[0] ||
+  articles[0] ||
+  null;
+
+const latestWorkArticles = featuredArticle
+  ? workArticles.filter((a) => a.id !== featuredArticle.id).slice(0, 4)
+  : [];
+
+const latestPersonalArticles = featuredArticle
+  ? personalArticles.filter((a) => a.id !== featuredArticle.id).slice(0, 4)
   : [];
 
 const heroTags = [
@@ -25,31 +46,33 @@ const heroTags = [
   { label: 'Web Dev', category: 'Web Dev' },
   { label: 'SEO & GEO', category: 'SEO & GEO' },
   { label: 'AI', category: 'AI' },
+  { label: 'Tech', category: 'Tech' },
 ];
 
 const t = {
   title: isEn
-    ? 'Mahardhika Adiningrat — Digital Marketing, Web Dev, SEO, GEO & AI Publication'
-    : 'Mahardhika Adiningrat — Publikasi Digital Marketing, Web Dev, SEO, GEO & AI',
+    ? 'Mahardhika Adiningrat — Digital Marketing, Web Dev, SEO, GEO, AI, Tech & Perspectives'
+    : 'Mahardhika Adiningrat — Publikasi Digital Marketing, Web Dev, SEO, GEO, AI, Tech & Perspektif',
   desc: isEn
-    ? 'Articles, latest news, and experiment notes on Digital Marketing, Web Dev, SEO, GEO, and AI by Mahardhika Adiningrat.'
-    : 'Kumpulan artikel, berita terbaru, dan catatan eksperimen seputar Digital Marketing, Web Dev, SEO, GEO, dan AI oleh Mahardhika Adiningrat.',
+    ? 'Practical notes, tech & Bali WFC reviews, and perspectives on Digital Marketing, Web Dev, SEO, GEO, and AI by Mahardhika Adiningrat.'
+    : 'Catatan praktis, ulasan tech & tempat WFC di Bali, serta perspektif seputar Digital Marketing, Web Dev, SEO, GEO, dan AI oleh Mahardhika Adiningrat.',
   badge: isEn ? 'Personal Publication' : 'Publikasi Pribadi',
   heroTitle: isEn
-    ? 'Practical Notes on Digital Marketing, Web Dev, and AI.'
-    : 'Catatan Praktis Digital Marketing, Web Dev, dan AI.',
+    ? 'Notes on Digital Growth, Tech, Reviews & Perspectives.'
+    : 'Catatan Digital Marketing, Web Dev, Tech, Review & Perspektif.',
   heroSub: isEn
-    ? 'Articles, latest news, and experiment notes on SEO, GEO, and modern web development built directly behind the scenes.'
-    : 'Kumpulan artikel, berita terbaru, dan catatan eksperimen seputar SEO, GEO, hingga pengembangan web modern yang dikerjakan langsung dari balik layar.',
+    ? 'Field notes and experiments on SEO, GEO, AI, and modern web development—alongside hands-on gadget takes, Bali WFC spot reviews, and social perspectives.'
+    : 'Catatan praktis dan eksperimen seputar SEO, GEO, AI, dan pengembangan web modern—lengkap dengan bahasan gadget, review tempat WFC di Bali, dan perspektif sosial.',
   ctaRead: isEn ? 'Read Latest Articles' : 'Baca Artikel Terbaru',
   ctaAbout: isEn ? 'About Author' : 'Tentang Penulis',
   featuredLabel: isEn ? 'Featured Insight' : 'Artikel Pilihan',
-  latestLabel: isEn ? 'Latest Articles & News' : 'Artikel & Berita Terbaru',
+  latestLabel: isEn ? 'Work, Tech & Growth' : 'Profesional, Tech & Growth',
+  beyondLabel: isEn ? 'Reviews & Perspectives' : 'Review & Perspektif',
   viewAll: isEn ? 'View all →' : 'Lihat semua →',
   emptyTitle: isEn ? 'Articles are being prepared' : 'Artikel Sedang Disiapkan',
   emptyDesc: isEn
-    ? 'No published articles yet. Sign in to /admin to publish your first article in Digital Marketing, Web Dev, SEO, GEO, or AI.'
-    : 'Belum ada artikel yang diterbitkan. Masuk ke /admin untuk menerbitkan artikel pertama di topik Digital Marketing, Web Dev, SEO, GEO, atau AI.',
+    ? 'No published articles yet. Sign in to /admin to publish your first article.'
+    : 'Belum ada artikel yang diterbitkan. Masuk ke /admin untuk menerbitkan artikel pertama.',
 };
 
 const schema = [
@@ -68,7 +91,14 @@ const schema = [
     url: 'https://mahardhikaadiningrat.my.id/about',
     jobTitle: 'Digital Marketing Practitioner',
     sameAs: ['https://www.linkedin.com/in/mahardhikaadiningrat/'],
-    knowsAbout: ['Digital Marketing', 'Web Development', 'SEO', 'Generative Engine Optimization', 'Artificial Intelligence'],
+    knowsAbout: [
+      'Digital Marketing',
+      'Web Development',
+      'SEO',
+      'Generative Engine Optimization',
+      'Artificial Intelligence',
+      'Consumer Technology',
+    ],
   },
 ];
 ---
@@ -142,8 +172,8 @@ const schema = [
             <ArticleCard article={featuredArticle} lang={lang} featured={true} />
           </section>
 
-          <!-- Latest Articles Feed -->
-          {latestArticles.length > 0 && (
+          <!-- Latest Work & Tech Articles Feed -->
+          {latestWorkArticles.length > 0 && (
             <section class="space-y-6">
               <div class="flex items-center justify-between border-b border-slate-200 pb-3">
                 <h2 class="text-xl font-bold tracking-tight text-slate-900">
@@ -158,7 +188,32 @@ const schema = [
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {latestArticles.map((article) => (
+                {latestWorkArticles.map((article) => (
+                  <ArticleCard article={article} lang={lang} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          <!-- Reviews & Perspectives Feed -->
+          {latestPersonalArticles.length > 0 && (
+            <section class="space-y-6">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+                <h2 class="text-xl font-bold tracking-tight text-slate-900">
+                  {t.beyondLabel}
+                </h2>
+                <div class="flex items-center gap-4 text-xs font-bold">
+                  <a href={`/review?lang=${lang}`} class="text-emerald-700 hover:underline">
+                    Review →
+                  </a>
+                  <a href={`/perspektif?lang=${lang}`} class="text-emerald-700 hover:underline">
+                    {isEn ? 'Perspectives →' : 'Perspektif →'}
+                  </a>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {latestPersonalArticles.map((article) => (
                   <ArticleCard article={article} lang={lang} />
                 ))}
               </div>

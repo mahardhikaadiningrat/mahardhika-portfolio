@@ -18,8 +18,8 @@ const t = {
   badge: isEn ? 'About the Author' : 'Tentang Penulis',
   heading: 'Mahardhika Adiningrat',
   role: isEn
-    ? 'Digital Marketing Practitioner • Web Dev, SEO, GEO & AI'
-    : 'Praktisi Digital Marketing • Web Dev, SEO, GEO & AI',
+    ? 'Digital Marketing Practitioner • Web Dev, SEO, GEO, AI & Tech'
+    : 'Praktisi Digital Marketing • Web Dev, SEO, GEO, AI & Tech',
   intro: isEn
     ? 'Based in Bali, Indonesia, I work at the intersection of commercial strategy, search visibility, and applied artificial intelligence. Over the past 5+ years, I have led marketing teams and built digital growth systems across healthcare, aesthetics, hospitality, education, and retail.'
     : 'Berbasis di Bali, Indonesia, saya bekerja di irisan strategi komersial, visibilitas mesin pencari, dan penerapan kecerdasan buatan (AI). Selama lebih dari 5 tahun, saya memimpin tim pemasaran sekaligus membangun sistem pertumbuhan digital untuk berbagai brand di sektor kesehatan, estetika, hospitality, edukasi, dan ritel.',
@@ -55,6 +55,27 @@ const t = {
         ? 'Full-funnel paid acquisition (Meta & Google Ads), conversion tracking, analytics, and commercial alignment.'
         : 'Akuisisi berbayar full-funnel (Meta & Google Ads), tracking konversi, analitik data, dan keselarasan komersial.',
     },
+    {
+      title: 'Tech & Gadget',
+      desc: isEn
+        ? 'Pragmatic takes on consumer technology, hybrid work gear, productivity hardware, and everyday tech tools.'
+        : 'Bahasan pragmatis seputar teknologi konsumer, perangkat kerja hybrid, gadget produktivitas, dan ekosistem perangkat keras.',
+    },
+  ],
+  beyondTitle: isEn ? 'Beyond Work: Reviews & Perspectives' : 'Di Luar Pekerjaan: Review & Perspektif',
+  beyondItems: [
+    {
+      title: 'Review',
+      desc: isEn
+        ? 'Honest field reviews of Work From Cafe (WFC) spots across Bali—covering Wi-Fi stability, power outlets, ergonomics, and work vibe—alongside gadget and tool reviews.'
+        : 'Ulasan lapangan tempat Work From Cafe (WFC) di Bali—mulai dari kestabilan Wi-Fi, colokan, kenyamanan kerja, hingga suasana—serta review gadget dan tools.',
+    },
+    {
+      title: isEn ? 'Perspectives' : 'Perspektif',
+      desc: isEn
+        ? 'Personal essays and reflections on social dynamics, public policy, work culture, and how technology shapes everyday society.'
+        : 'Esai dan pandangan pribadi mengenai dinamika sosial, kebijakan publik, budaya kerja, serta dampak teknologi terhadap masyarakat.',
+    },
   ],
   contactTitle: isEn ? 'Connect' : 'Terhubung',
   contactDesc: isEn
@@ -75,7 +96,14 @@ const personSchema = {
     addressCountry: 'ID',
   },
   sameAs: ['https://www.linkedin.com/in/mahardhikaadiningrat/'],
-  knowsAbout: ['Digital Marketing', 'Web Development', 'SEO', 'Generative Engine Optimization', 'AI'],
+  knowsAbout: [
+    'Digital Marketing',
+    'Web Development',
+    'SEO',
+    'Generative Engine Optimization',
+    'AI',
+    'Consumer Technology',
+  ],
 };
 ---
 
@@ -119,6 +147,18 @@ const personSchema = {
         <h2 class="text-xl font-bold tracking-tight text-slate-900">{t.focusTitle}</h2>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
           {t.focusItems.map((item) => (
+            <div class="rounded-2xl bg-white border border-slate-200 p-6 space-y-2">
+              <h3 class="text-base font-bold text-slate-900">{item.title}</h3>
+              <p class="text-sm text-slate-600 leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="space-y-5">
+        <h2 class="text-xl font-bold tracking-tight text-slate-900">{t.beyondTitle}</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {t.beyondItems.map((item) => (
             <div class="rounded-2xl bg-white border border-slate-200 p-6 space-y-2">
               <h3 class="text-base font-bold text-slate-900">{item.title}</h3>
               <p class="text-sm text-slate-600 leading-relaxed">{item.desc}</p>

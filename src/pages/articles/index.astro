@@ -6,9 +6,8 @@ import Footer from '../../components/Footer.astro';
 import ArticleCard from '../../components/ArticleCard.astro';
 import { getActiveLang, getTranslatedArticlesBatch } from '../../lib/translator';
 import {
-  ARTICLE_CATEGORIES,
   getPublishedArticles,
-  isValidCategory,
+  WORK_CATEGORIES,
 } from '../../lib/articles';
 
 export const prerender = false;
@@ -17,10 +16,18 @@ const lang = getActiveLang(Astro.url, Astro.cookies);
 const isEn = lang === 'en';
 
 const rawCategory = Astro.url.searchParams.get('category') || '';
-const activeCategory =
-  rawCategory === 'SEO & GEO' || isValidCategory(rawCategory) ? rawCategory : '';
+if (rawCategory === 'Review') {
+  return Astro.redirect(`/review?lang=${lang}`, 302);
+}
+if (rawCategory === 'Perspektif') {
+  return Astro.redirect(`/perspektif?lang=${lang}`, 302);
+}
 
-const rawArticles = await getPublishedArticles(activeCategory || undefined);
+const isWorkCategory = (WORK_CATEGORIES as readonly string[]).includes(rawCategory);
+const activeCategory =
+  rawCategory === 'SEO & GEO' || isWorkCategory ? rawCategory : '';
+
+const rawArticles = await getPublishedArticles(activeCategory || 'work');
 const articles = isEn ? await getTranslatedArticlesBatch(rawArticles) : rawArticles;
 
 const t = {
@@ -28,12 +35,12 @@ const t = {
     ? `${activeCategory} — ${isEn ? 'Articles' : 'Artikel'} | Mahardhika Adiningrat`
     : `${isEn ? 'Articles & Insights' : 'Artikel & Berita'} — Mahardhika Adiningrat`,
   desc: isEn
-    ? 'Curated articles, field notes, and news on AI, SEO, Generative Engine Optimization (GEO), and Digital Marketing.'
-    : 'Kumpulan artikel, catatan lapangan, dan berita seputar AI, SEO, Generative Engine Optimization (GEO), dan Digital Marketing.',
+    ? 'Curated articles, field notes, and news on Digital Marketing, Web Dev, SEO, GEO, AI, and Tech.'
+    : 'Kumpulan artikel, catatan lapangan, dan berita seputar Digital Marketing, Web Dev, SEO, GEO, AI, dan Tech.',
   heading: isEn ? 'Articles & News' : 'Artikel & Berita',
   sub: isEn
-    ? 'Filter by topic to explore practical guides, experiments, and industry analysis.'
-    : 'Pilih kategori topik untuk membaca panduan praktis, eksperimen, dan analisis industri.',
+    ? 'Filter by topic to explore practical guides, experiments, and tech analysis.'
+    : 'Pilih kategori topik untuk membaca panduan praktis, eksperimen, dan analisis teknologi.',
   all: isEn ? 'All' : 'Semua',
   empty: isEn
     ? 'No published articles in this category yet.'
@@ -74,7 +81,7 @@ const t = {
           >
             {t.all}
           </a>
-          {ARTICLE_CATEGORIES.map((cat) => (
+          {WORK_CATEGORIES.map((cat) => (
             <a
               href={`/articles?category=${encodeURIComponent(cat)}&lang=${lang}`}
               class={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${

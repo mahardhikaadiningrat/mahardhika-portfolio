@@ -6,7 +6,7 @@ export const prerender = false;
 export const GET: APIRoute = async ({ site, url }) => {
   const origin = site ? site.toString().replace(/\/$/, '') : url.origin;
 
-  const staticRoutes = ['/', '/articles', '/about', '/privacy-policy'];
+  const staticRoutes = ['/', '/articles', '/review', '/perspektif', '/about', '/privacy-policy'];
   let articles: { slug: string; updated_at?: string; published_at?: string }[] = [];
 
   try {

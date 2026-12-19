@@ -181,7 +181,7 @@ export async function getTranslatedArticlesBatch(articles: any[]) {
       }
 
       const translatedMap = await generateTranslation(
-        `Translate each article in this JSON object from Indonesian to natural, publication-grade English. Keep the exact same top-level ID keys and inner keys (title, excerpt, content). Preserve Markdown headings (##, ###), bullet lists (-), bold (**text**), technical terms (Digital Marketing, Web Dev, SEO, GEO, AI), and metrics. Return ONLY valid JSON:\n${JSON.stringify(batchInput)}`,
+        `Translate each article in this JSON object from Indonesian to natural, publication-grade English. Keep the exact same top-level ID keys and inner keys (title, excerpt, content). Preserve Markdown headings (##, ###), bullet lists (-), bold (**text**), technical terms (Digital Marketing, Web Dev, SEO, GEO, AI, Tech, Review, WFC), and metrics. Return ONLY valid JSON:\n${JSON.stringify(batchInput)}`,
         25000
       );
 

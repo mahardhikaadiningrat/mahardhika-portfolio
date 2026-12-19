@@ -1,7 +1,7 @@
 ---
 export interface Props {
   lang: 'id' | 'en';
-  activePath?: '/' | '/articles' | '/about' | '/privacy-policy';
+  activePath?: '/' | '/articles' | '/review' | '/perspektif' | '/about' | '/privacy-policy';
 }
 
 const { lang, activePath = '/' } = Astro.props;
@@ -17,6 +17,8 @@ const buildLangHref = (targetLang: 'id' | 'en') => {
 const navItems = [
   { href: `/?lang=${lang}`, label: isEn ? 'Home' : 'Beranda', key: '/' },
   { href: `/articles?lang=${lang}`, label: isEn ? 'Articles' : 'Artikel', key: '/articles' },
+  { href: `/review?lang=${lang}`, label: 'Review', key: '/review' },
+  { href: `/perspektif?lang=${lang}`, label: isEn ? 'Perspectives' : 'Perspektif', key: '/perspektif' },
   { href: `/about?lang=${lang}`, label: isEn ? 'About' : 'Tentang', key: '/about' },
 ];
 ---

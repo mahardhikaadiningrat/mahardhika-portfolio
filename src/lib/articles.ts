@@ -1,7 +1,16 @@
 import { sql } from './db';
 
-export const ARTICLE_CATEGORIES = ['Digital Marketing', 'Web Dev', 'SEO', 'GEO', 'AI'] as const;
+export const WORK_CATEGORIES = ['Digital Marketing', 'Web Dev', 'SEO', 'GEO', 'AI', 'Tech'] as const;
+export const PERSONAL_CATEGORIES = ['Review', 'Perspektif'] as const;
+export const ARTICLE_CATEGORIES = [...WORK_CATEGORIES, ...PERSONAL_CATEGORIES] as const;
 export type ArticleCategory = (typeof ARTICLE_CATEGORIES)[number];
+
+export function getCategoryLabel(category: string, lang: 'id' | 'en'): string {
+  if (lang === 'en' && category === 'Perspektif') {
+    return 'Perspectives';
+  }
+  return category;
+}
 
 export interface ArticleRecord {
   id: string;
@@ -12,6 +21,7 @@ export interface ArticleRecord {
   category: ArticleCategory;
   tags: string[];
   cover_image: string | null;
+  gallery_images?: string[];
   reading_time_min: number;
   is_featured: boolean;
   status: 'draft' | 'published';
@@ -36,9 +46,10 @@ export async function ensureArticlesTable(): Promise<void> {
       title TEXT NOT NULL,
       excerpt TEXT NOT NULL,
       content TEXT NOT NULL,
-      category TEXT NOT NULL CHECK (category IN ('Digital Marketing', 'Web Dev', 'SEO', 'GEO', 'AI')),
+      category TEXT NOT NULL CHECK (category IN ('Digital Marketing', 'Web Dev', 'SEO', 'GEO', 'AI', 'Tech', 'Review', 'Perspektif')),
       tags TEXT[] DEFAULT '{}',
       cover_image TEXT,
+      gallery_images TEXT[] DEFAULT '{}',
       reading_time_min INT DEFAULT 5,
       is_featured BOOLEAN DEFAULT false,
       status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('draft', 'published')),
@@ -48,10 +59,11 @@ export async function ensureArticlesTable(): Promise<void> {
       updated_at TIMESTAMPTZ DEFAULT NOW()
     )
   `;
+  await sql`ALTER TABLE articles ADD COLUMN IF NOT EXISTS gallery_images TEXT[] DEFAULT '{}'`;
   await sql`ALTER TABLE articles DROP CONSTRAINT IF EXISTS articles_category_check`;
   await sql`
     ALTER TABLE articles ADD CONSTRAINT articles_category_check
-    CHECK (category IN ('Digital Marketing', 'Web Dev', 'SEO', 'GEO', 'AI'))
+    CHECK (category IN ('Digital Marketing', 'Web Dev', 'SEO', 'GEO', 'AI', 'Tech', 'Review', 'Perspektif'))
   `;
   tableEnsured = true;
 }
@@ -70,6 +82,22 @@ export function estimateReadingTime(content: string): number {
 
 export async function getPublishedArticles(category?: string): Promise<ArticleRecord[]> {
   await ensureArticlesTable();
+  if (category === 'work') {
+    const rows = await sql`
+      SELECT * FROM articles
+      WHERE status = 'published' AND category IN ('Digital Marketing', 'Web Dev', 'SEO', 'GEO', 'AI', 'Tech')
+      ORDER BY published_at DESC, created_at DESC
+    `;
+    return rows as ArticleRecord[];
+  }
+  if (category === 'beyond') {
+    const rows = await sql`
+      SELECT * FROM articles
+      WHERE status = 'published' AND category IN ('Review', 'Perspektif')
+      ORDER BY published_at DESC, created_at DESC
+    `;
+    return rows as ArticleRecord[];
+  }
   if (category === 'SEO & GEO') {
     const rows = await sql`
       SELECT * FROM articles

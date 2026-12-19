@@ -174,7 +174,7 @@ const studies = isAuthenticated
               <div class="flex items-center justify-between border-b border-slate-100 pb-4">
                 <div>
                   <h2 class="text-lg font-bold text-slate-900">Tambah / Edit Artikel Publikasi</h2>
-                  <p class="text-xs text-slate-500">Fokus topik: Digital Marketing, Web Dev, SEO, GEO, dan AI</p>
+                  <p class="text-xs text-slate-500">Fokus topik: Digital Marketing, Web Dev, SEO, GEO, AI, Tech, Review, dan Perspektif</p>
                 </div>
                 <button type="button" id="reset-article-btn" class="text-xs font-semibold text-slate-500 hover:text-slate-900 cursor-pointer">
                   Reset Form
@@ -237,6 +237,21 @@ const studies = isAuthenticated
                 <label class="block text-xs font-bold text-slate-800">Cover Image (Opsional — Vercel Blob)</label>
                 <input id="article-cover-file" type="file" accept="image/*" class="text-xs text-slate-600" />
                 <input id="article-cover-url" type="url" placeholder="https://..." class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white" />
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <label class="block text-xs font-bold text-slate-800">Gallery Foto (Opsional — Slider di Akhir Artikel)</label>
+                  <span id="article-gallery-status" class="text-[11px] font-medium text-slate-500"></span>
+                </div>
+                <input id="article-gallery-files" type="file" accept="image/*" multiple class="text-xs text-slate-600" />
+                <div id="article-gallery-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2 empty:hidden"></div>
+                <textarea
+                  id="article-gallery-urls"
+                  rows="2"
+                  placeholder="Satu URL gambar per baris (kosongkan jika tidak perlu gallery)"
+                  class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white font-mono"
+                ></textarea>
               </div>
 
               <button
@@ -766,6 +781,77 @@ const studies = isAuthenticated
           const articleSlugInput = document.getElementById('article-slug');
           const articleCoverFile = document.getElementById('article-cover-file');
           const articleCoverUrl = document.getElementById('article-cover-url');
+          const articleGalleryFiles = document.getElementById('article-gallery-files');
+          const articleGalleryUrls = document.getElementById('article-gallery-urls');
+          const articleGalleryPreview = document.getElementById('article-gallery-preview');
+          const articleGalleryStatus = document.getElementById('article-gallery-status');
+
+          function getGalleryUrlsList() {
+            return (articleGalleryUrls?.value || '')
+              .split(/\r?\n/)
+              .map((u) => u.trim())
+              .filter(Boolean);
+          }
+
+          function renderGalleryPreview() {
+            if (!articleGalleryPreview) return;
+            const urls = getGalleryUrlsList();
+            articleGalleryPreview.innerHTML = '';
+            urls.forEach((url, idx) => {
+              const card = document.createElement('div');
+              card.className = 'relative group rounded-lg overflow-hidden border border-slate-200 bg-white aspect-video';
+
+              const img = document.createElement('img');
+              img.src = url;
+              img.alt = `Gallery ${idx + 1}`;
+              img.className = 'w-full h-full object-cover';
+
+              const removeBtn = document.createElement('button');
+              removeBtn.type = 'button';
+              removeBtn.textContent = '×';
+              removeBtn.title = 'Hapus foto';
+              removeBtn.className =
+                'absolute top-1 right-1 w-5 h-5 rounded-full bg-slate-900/80 text-white text-xs font-bold flex items-center justify-center hover:bg-red-600 cursor-pointer';
+              removeBtn.addEventListener('click', () => {
+                const next = getGalleryUrlsList().filter((_, i) => i !== idx);
+                articleGalleryUrls.value = next.join('\n');
+                renderGalleryPreview();
+              });
+
+              card.appendChild(img);
+              card.appendChild(removeBtn);
+              articleGalleryPreview.appendChild(card);
+            });
+          }
+
+          articleGalleryUrls?.addEventListener('input', renderGalleryPreview);
+
+          articleGalleryFiles?.addEventListener('change', async (e) => {
+            const files = Array.from(e.target.files || []);
+            if (!files.length) return;
+            if (articleGalleryStatus) articleGalleryStatus.textContent = `Mengupload ${files.length} foto...`;
+
+            const uploaded = [];
+            for (const file of files) {
+              const fd = new FormData();
+              fd.append('file', file);
+              const res = await fetch('/api/upload', { method: 'POST', credentials: 'same-origin', body: fd });
+              const data = await res.json().catch(() => ({}));
+              if (res.ok && data.url) {
+                uploaded.push(data.url);
+              } else {
+                alert(data.error || `Gagal mengupload ${file.name}`);
+              }
+            }
+
+            if (uploaded.length) {
+              const existing = getGalleryUrlsList();
+              articleGalleryUrls.value = [...existing, ...uploaded].join('\n');
+              renderGalleryPreview();
+            }
+            if (articleGalleryStatus) articleGalleryStatus.textContent = '';
+            articleGalleryFiles.value = '';
+          });
 
           articleTitleInput?.addEventListener('input', () => {
             if (!document.getElementById('article-id').value) {
@@ -793,6 +879,8 @@ const studies = isAuthenticated
           document.getElementById('reset-article-btn')?.addEventListener('click', () => {
             articleForm.reset();
             document.getElementById('article-id').value = '';
+            if (articleGalleryUrls) articleGalleryUrls.value = '';
+            renderGalleryPreview();
           });
 
           document.querySelectorAll('.edit-article-btn').forEach((btn) => {
@@ -808,6 +896,10 @@ const studies = isAuthenticated
               document.getElementById('article-excerpt').value = a.excerpt || '';
               document.getElementById('article-content').value = a.content || '';
               articleCoverUrl.value = a.cover_image || '';
+              if (articleGalleryUrls) {
+                articleGalleryUrls.value = Array.isArray(a.gallery_images) ? a.gallery_images.join('\n') : '';
+                renderGalleryPreview();
+              }
               window.scrollTo({ top: 0, behavior: 'smooth' });
             });
           });
@@ -829,6 +921,7 @@ const studies = isAuthenticated
               excerpt: document.getElementById('article-excerpt').value,
               content: document.getElementById('article-content').value,
               cover_image: articleCoverUrl.value.trim() || null,
+              gallery_images: getGalleryUrlsList(),
             };
 
             const res = await fetch('/api/articles', {

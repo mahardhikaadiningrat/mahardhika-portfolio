@@ -2,6 +2,7 @@ import type { APIRoute } from 'astro';
 import { sql } from '../../lib/db';
 import { isAdminAuthorized } from '../../lib/auth';
 import {
+  ARTICLE_CATEGORIES,
   ensureArticlesTable,
   estimateReadingTime,
   isValidCategory,
@@ -50,6 +51,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       category,
       tags,
       cover_image,
+      gallery_images,
       reading_time_min,
       is_featured,
       status,
@@ -64,13 +66,16 @@ export const POST: APIRoute = async ({ request, cookies }) => {
 
     if (!isValidCategory(String(category))) {
       return new Response(
-        JSON.stringify({ error: 'Kategori harus salah satu dari: Digital Marketing, Web Dev, SEO, GEO, AI.' }),
+        JSON.stringify({ error: `Kategori harus salah satu dari: ${ARTICLE_CATEGORIES.join(', ')}.` }),
         { status: 400, headers: { 'Content-Type': 'application/json' } }
       );
     }
 
     const cleanTags = Array.isArray(tags)
       ? tags.map((t: unknown) => String(t).trim()).filter(Boolean)
+      : [];
+    const cleanGalleryImages = Array.isArray(gallery_images)
+      ? gallery_images.map((u: unknown) => String(u).trim()).filter(Boolean)
       : [];
     const cleanStatus = status === 'draft' ? 'draft' : 'published';
     const cleanReadingTime =
@@ -89,6 +94,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           category = ${category},
           tags = ${cleanTags},
           cover_image = ${cover_image || null},
+          gallery_images = ${cleanGalleryImages},
           reading_time_min = ${cleanReadingTime},
           is_featured = ${Boolean(is_featured)},
           status = ${cleanStatus},
@@ -106,6 +112,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           category,
           tags,
           cover_image,
+          gallery_images,
           reading_time_min,
           is_featured,
           status
@@ -118,6 +125,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           ${category},
           ${cleanTags},
           ${cover_image || null},
+          ${cleanGalleryImages},
           ${cleanReadingTime},
           ${Boolean(is_featured)},
           ${cleanStatus}
