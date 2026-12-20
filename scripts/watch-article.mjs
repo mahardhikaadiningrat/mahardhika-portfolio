@@ -57,13 +57,9 @@ function notifyMac(message, subtitle = 'Artikel Otomatis') {
 }
 
 function tryParseArticleJson(rawText) {
-  let text = String(rawText || '').trim();
+  const text = String(rawText || '').trim();
   if (!text || text.length < 40) return null;
 
-  const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fenceMatch && fenceMatch[1]) {
-    text = fenceMatch[1].trim();
-  }
   const firstBrace = text.indexOf('{');
   const lastBrace = text.lastIndexOf('}');
   if (firstBrace === -1 || lastBrace <= firstBrace) return null;
@@ -88,6 +84,20 @@ function tryParseArticleJson(rawText) {
     return null;
   }
   return null;
+}
+
+async function resolveCanonicalSiteUrl(siteUrl) {
+  try {
+    const res = await fetch(siteUrl, { method: 'HEAD', redirect: 'follow' });
+    const finalOrigin = new URL(res.url).origin;
+    if (finalOrigin && finalOrigin !== siteUrl) {
+      console.log(`[Watcher] ↪️  Redirect terdeteksi: menggunakan ${finalOrigin}`);
+      return finalOrigin;
+    }
+  } catch {
+    // Abaikan jika gagal cek redirect
+  }
+  return siteUrl;
 }
 
 async function uploadImage(siteUrl, token, filePath) {
@@ -214,7 +224,8 @@ async function processArticle(article, siteUrl, token, imagesDir) {
 
 async function main() {
   const localEnv = loadLocalEnv();
-  const siteUrl = (process.env.SITE_URL || localEnv.SITE_URL || 'https://mahardhikaadiningrat.my.id').replace(/\/$/, '');
+  const rawSiteUrl = (process.env.SITE_URL || localEnv.SITE_URL || 'https://mahardhikaadiningrat.my.id').replace(/\/$/, '');
+  const siteUrl = await resolveCanonicalSiteUrl(rawSiteUrl);
   const token = process.env.ADMIN_API_TOKEN || localEnv.ADMIN_API_TOKEN || '';
   const imagesDir =
     process.env.ARTICLE_IMAGES_DIR ||
@@ -240,6 +251,7 @@ async function main() {
 
   console.log(`[Watcher] Aktif memantau clipboard & ${imagesDir} -> ${siteUrl}`);
   let busy = false;
+  let lastFailedHash = '';
 
   setInterval(async () => {
     if (busy) return;
@@ -247,15 +259,30 @@ async function main() {
     try {
       const clip = execFileSync('pbpaste', { encoding: 'utf-8' });
       const found = tryParseArticleJson(clip);
-      if (!found) return;
+      if (!found) {
+        lastFailedHash = '';
+        return;
+      }
 
       const hash = crypto.createHash('sha256').update(found.normalized).digest('hex');
-      if (hash === getLastHash()) return;
+      if (hash === getLastHash() || hash === lastFailedHash) return;
 
-      saveLastHash(hash);
       console.log(`[Watcher] Mendeteksi JSON artikel baru: "${found.parsed.title}"`);
       await processArticle(found.parsed, siteUrl, token, imagesDir);
+      saveLastHash(hash);
+      lastFailedHash = '';
     } catch (err) {
+      const clip = (() => {
+        try {
+          return execFileSync('pbpaste', { encoding: 'utf-8' });
+        } catch {
+          return '';
+        }
+      })();
+      const found = tryParseArticleJson(clip);
+      if (found) {
+        lastFailedHash = crypto.createHash('sha256').update(found.normalized).digest('hex');
+      }
       console.error('[Watcher] ❌ Gagal memproses:', err.message);
       notifyMac(err.message, 'Gagal Upload Artikel');
     } finally {

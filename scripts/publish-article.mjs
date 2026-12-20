@@ -63,16 +63,26 @@ function parseArgs(argv) {
 
 function extractArticleJson(rawText) {
   let text = String(rawText || '').trim();
-  const fenceMatch = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fenceMatch && fenceMatch[1]) {
-    text = fenceMatch[1].trim();
-  }
   const firstBrace = text.indexOf('{');
   const lastBrace = text.lastIndexOf('}');
   if (firstBrace !== -1 && lastBrace > firstBrace) {
     text = text.slice(firstBrace, lastBrace + 1);
   }
   return JSON.parse(text);
+}
+
+async function resolveCanonicalSiteUrl(siteUrl) {
+  try {
+    const res = await fetch(siteUrl, { method: 'HEAD', redirect: 'follow' });
+    const finalOrigin = new URL(res.url).origin;
+    if (finalOrigin && finalOrigin !== siteUrl) {
+      console.log(`↪️  Redirect terdeteksi: menggunakan ${finalOrigin}`);
+      return finalOrigin;
+    }
+  } catch {
+    // Abaikan jika gagal cek redirect
+  }
+  return siteUrl;
 }
 
 async function uploadImage(siteUrl, token, filePath) {
@@ -100,7 +110,8 @@ async function main() {
   const localEnv = loadLocalEnv();
   const opts = parseArgs(process.argv.slice(2));
 
-  const siteUrl = (process.env.SITE_URL || localEnv.SITE_URL || 'http://localhost:4321').replace(/\/$/, '');
+  const rawSiteUrl = (process.env.SITE_URL || localEnv.SITE_URL || 'http://localhost:4321').replace(/\/$/, '');
+  const siteUrl = await resolveCanonicalSiteUrl(rawSiteUrl);
   const token = process.env.ADMIN_API_TOKEN || localEnv.ADMIN_API_TOKEN || '';
   const defaultImagesDir = path.join(os.homedir(), 'Downloads', 'draft-artikel');
   const imagesDir = opts.imagesDir || process.env.ARTICLE_IMAGES_DIR || localEnv.ARTICLE_IMAGES_DIR || defaultImagesDir;
