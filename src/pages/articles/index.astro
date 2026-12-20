@@ -115,7 +115,8 @@ const t = {
                   return (
                     <div
                       data-paginated-wrap={isBeyondInitial ? 'true' : undefined}
-                      class={isBeyondInitial ? 'hidden' : ''}
+                      data-paginated-hidden={isBeyondInitial ? 'true' : undefined}
+                      class={isBeyondInitial ? 'hidden' : undefined}
                     >
                       <ArticleCard article={article} lang={lang} variant="row" />
                     </div>
@@ -159,16 +160,12 @@ const t = {
         const feed = document.getElementById('articles-index-feed');
         if (!loadMoreBtn || !feed) return;
 
-        // Mark paginated items on the inner article element so CategoryFilter knows about them
         const wrapped = Array.from(feed.querySelectorAll('[data-paginated-wrap="true"]'));
-        wrapped.forEach((w) => {
-          const inner = w.querySelector('[data-article-item]');
-          if (inner) inner.setAttribute('data-paginated-hidden', 'true');
-        });
 
         loadMoreBtn.addEventListener('click', () => {
           wrapped.forEach((w) => {
             w.classList.remove('hidden');
+            w.removeAttribute('data-paginated-hidden');
             const inner = w.querySelector('[data-article-item]');
             if (inner) {
               inner.removeAttribute('data-paginated-hidden');

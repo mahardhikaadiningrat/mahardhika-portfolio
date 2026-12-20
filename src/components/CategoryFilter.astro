@@ -133,8 +133,17 @@ if (initialCategory) {
           currentMatch = (initialPill.getAttribute('data-filter-match') || '*').split(',');
         }
 
+        function isItemPaginatedHidden(item) {
+          const wrap = item.closest('[data-paginated-wrap="true"]');
+          return (
+            item.getAttribute('data-paginated-hidden') === 'true' ||
+            (wrap && wrap.getAttribute('data-paginated-hidden') === 'true')
+          );
+        }
+
         function applyFilters() {
           const items = Array.from(container.querySelectorAll('[data-article-item]'));
+          const isFiltering = Boolean(currentQuery) || !currentMatch.includes('*');
           let visibleCount = 0;
 
           items.forEach((item) => {
@@ -143,10 +152,14 @@ if (initialCategory) {
             const matchesCategory = currentMatch.includes('*') || currentMatch.includes(cat);
             const matchesSearch = !currentQuery || text.includes(currentQuery);
 
-            const isPaginatedHidden = item.getAttribute('data-paginated-hidden') === 'true';
-            const shouldShow = matchesCategory && matchesSearch && !isPaginatedHidden;
+            const wrap = item.closest('[data-paginated-wrap="true"]');
+            const shouldShow =
+              matchesCategory && matchesSearch && (isFiltering || !isItemPaginatedHidden(item));
 
             item.classList.toggle('hidden', !shouldShow);
+            if (wrap) {
+              wrap.classList.toggle('hidden', !shouldShow);
+            }
             if (matchesCategory && matchesSearch) visibleCount += 1;
           });
 
@@ -160,24 +173,13 @@ if (initialCategory) {
             emptyEl.classList.toggle('hidden', visibleCount > 0);
           }
 
-          if (loadMoreBtn && (currentQuery || !currentMatch.includes('*'))) {
-            items.forEach((item) => {
-              const cat = item.getAttribute('data-category') || '';
-              const text = item.getAttribute('data-search') || '';
-              const matchesCategory = currentMatch.includes('*') || currentMatch.includes(cat);
-              const matchesSearch = !currentQuery || text.includes(currentQuery);
-              item.classList.toggle('hidden', !(matchesCategory && matchesSearch));
-            });
-            groups.forEach((group) => {
-              const visibleInGroup = group.querySelectorAll('[data-article-item]:not(.hidden)').length;
-              group.classList.toggle('hidden', visibleInGroup === 0);
-            });
-            loadMoreBtn.classList.add('hidden');
-          } else if (loadMoreBtn) {
-            const hasHiddenByPagination = items.some(
-              (item) => item.getAttribute('data-paginated-hidden') === 'true'
-            );
-            loadMoreBtn.classList.toggle('hidden', !hasHiddenByPagination);
+          if (loadMoreBtn) {
+            if (isFiltering) {
+              loadMoreBtn.classList.add('hidden');
+            } else {
+              const hasHiddenByPagination = items.some((item) => isItemPaginatedHidden(item));
+              loadMoreBtn.classList.toggle('hidden', !hasHiddenByPagination);
+            }
           }
         }
 
