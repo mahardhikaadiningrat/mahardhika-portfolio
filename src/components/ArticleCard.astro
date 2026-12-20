@@ -6,9 +6,11 @@ export interface Props {
   lang: 'id' | 'en';
   featured?: boolean;
   variant?: 'featured' | 'row' | 'card';
+  headingLevel?: 'h2' | 'h3';
 }
 
-const { article, lang, featured = false, variant } = Astro.props;
+const { article, lang, featured = false, variant, headingLevel = 'h3' } = Astro.props;
+const Heading = headingLevel;
 const mode = variant || (featured ? 'featured' : 'card');
 const isEn = lang === 'en';
 
@@ -106,9 +108,9 @@ const searchText = `${article.title} ${article.excerpt} ${article.category} ${Ar
         </div>
       </div>
 
-      <h3 class="text-base sm:text-lg font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+      <Heading class="text-base sm:text-lg font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
         {article.title}
-      </h3>
+      </Heading>
 
       <p class="text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-2">
         {article.excerpt}
@@ -150,9 +152,9 @@ const searchText = `${article.title} ${article.excerpt} ${article.category} ${Ar
           </time>
         </div>
 
-        <h3 class="text-base font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
+        <Heading class="text-base font-semibold text-neutral-900 dark:text-neutral-100 tracking-tight leading-snug group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
           <a href={articleHref}>{article.title}</a>
-        </h3>
+        </Heading>
 
         <p class="text-[13px] text-neutral-600 dark:text-neutral-400 leading-relaxed line-clamp-2">
           {article.excerpt}

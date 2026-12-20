@@ -6,6 +6,9 @@ export default defineConfig({
   site: 'https://mahardhikaadiningrat.my.id',
   output: 'server',
   adapter: vercel(),
+  build: {
+    inlineStylesheets: 'always',
+  },
   vite: {
     plugins: [tailwindcss()],
   },

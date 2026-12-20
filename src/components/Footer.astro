@@ -23,7 +23,7 @@ const topics = ARTICLE_CATEGORIES;
           Mahardhika Adiningrat
         </span>
       </a>
-      <p class="text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed max-w-xs">
+      <p class="text-xs text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-xs">
         {isEn
           ? 'Digital publication covering Digital Marketing, Artificial Intelligence, SEO, Generative Engine Optimization (GEO), and modern Web Development.'
           : 'Publikasi digital seputar Digital Marketing, Kecerdasan Buatan (AI), SEO, Generative Engine Optimization (GEO), dan Web Development.'}
@@ -31,9 +31,9 @@ const topics = ARTICLE_CATEGORIES;
     </div>
 
     <div class="md:col-span-4 space-y-3">
-      <h3 class="font-mono text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+      <h2 class="font-mono text-[11px] font-medium uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
         {isEn ? 'Categories' : 'Kategori'}
-      </h3>
+      </h2>
       <ul class="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] text-neutral-600 dark:text-neutral-400">
         {topics.map((topic) => {
           const href =
@@ -54,9 +54,9 @@ const topics = ARTICLE_CATEGORIES;
     </div>
 
     <div class="md:col-span-3 space-y-3">
-      <h3 class="font-mono text-[11px] font-medium uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
+      <h2 class="font-mono text-[11px] font-medium uppercase tracking-wider text-neutral-600 dark:text-neutral-400">
         {isEn ? 'Publication & Connect' : 'Publikasi & Kontak'}
-      </h3>
+      </h2>
       <ul class="space-y-2 text-[13px] text-neutral-600 dark:text-neutral-400">
         <li>
           <a href={`/articles?lang=${lang}`} class="hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors">
@@ -98,7 +98,7 @@ const topics = ARTICLE_CATEGORIES;
   </div>
 
   <div class="border-t border-neutral-200 dark:border-neutral-800 py-5 px-5 sm:px-6">
-    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 font-mono text-[11px] text-neutral-600 dark:text-neutral-400">
       <span>© {year} Mahardhika Adiningrat. {isEn ? 'All rights reserved.' : 'Hak cipta dilindungi.'}</span>
       <span>Digital Marketing · AI · SEO · GEO · Web Dev</span>
     </div>
