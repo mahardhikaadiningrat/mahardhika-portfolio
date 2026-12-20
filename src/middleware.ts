@@ -17,16 +17,16 @@ export const onRequest = defineMiddleware(async (context, next) => {
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      // Vercel Blob CDN untuk gambar yang diupload
-      "img-src 'self' https://*.public.blob.vercel-storage.com data: blob:",
-      // Script: self + inline (diperlukan Astro is:inline)
-      "script-src 'self' 'unsafe-inline'",
+      // Vercel Blob CDN untuk gambar yang diupload + Google Analytics / GTM
+      "img-src 'self' https://*.public.blob.vercel-storage.com https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com data: blob:",
+      // Script: self + inline (diperlukan Astro is:inline) + Google Tag Manager
+      "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
       // Style: self + inline (Tailwind) + Google Fonts
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       // Font dari self + Google Fonts
       "font-src 'self' https://fonts.gstatic.com",
-      // Koneksi ke Neon DB (via API route server-side, tidak dari browser) & Gemini API
-      "connect-src 'self'",
+      // Koneksi ke Neon DB (via API route server-side, tidak dari browser), Gemini API, & GA4/GTM
+      "connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com",
       // Frame: tidak diizinkan
       "frame-ancestors 'none'",
       // Object: tidak diizinkan

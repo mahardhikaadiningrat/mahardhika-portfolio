@@ -32,6 +32,14 @@ const schemas = schema ? (Array.isArray(schema) ? schema : [schema]) : [];
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>{title}</title>
+
+<!-- Google Tag / GA4 -->
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-5CFP6HCZ"></script>
+<script is:inline>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <link rel="canonical" href={canonicalUrl} />
 <link rel="alternate" hreflang="id" href={idHref} />
