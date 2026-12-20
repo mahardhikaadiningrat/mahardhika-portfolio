@@ -24,12 +24,13 @@ const isEn = lang === 'en';
 const filters: FilterOption[] = [
   { key: 'all', label: isEn ? 'All' : 'Semua', match: ['*'] },
   { key: 'Digital Marketing', label: 'Digital Marketing', match: ['Digital Marketing'] },
-  { key: 'AI Updates', label: 'AI Updates', match: ['AI', 'Tech'] },
+  { key: 'AI Updates', label: 'AI Updates', match: ['AI'] },
   { key: 'SEO & GEO', label: 'SEO & GEO', match: ['SEO', 'GEO'] },
   { key: 'Web Dev', label: 'Web Dev', match: ['Web Dev'] },
+  { key: 'Tech', label: 'Tech', match: ['Tech'] },
 ];
 
-// Normalize URL category param (e.g. 'AI' or 'Tech' -> 'AI Updates', 'SEO' or 'GEO' -> 'SEO & GEO')
+// Normalize URL category param (e.g. 'AI' -> 'AI Updates', 'SEO' or 'GEO' -> 'SEO & GEO')
 let resolvedInitial = 'all';
 if (initialCategory) {
   const found = filters.find(
