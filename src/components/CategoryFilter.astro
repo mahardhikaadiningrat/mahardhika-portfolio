@@ -73,7 +73,15 @@ if (initialCategory) {
   </div>
 
   {showSearch && (
-    <div class="relative w-full sm:w-64 shrink-0">
+    <form
+      role="search"
+      class="relative w-full sm:w-64 shrink-0"
+      data-article-search-form
+      toolname="search_articles"
+      tooldescription={isEn
+        ? 'Search and filter published articles by keyword on Mahardhika Adiningrat publication.'
+        : 'Cari dan filter artikel yang diterbitkan berdasarkan kata kunci di publikasi Mahardhika Adiningrat.'}
+    >
       <svg
         class="w-3.5 h-3.5 text-neutral-400 dark:text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
         fill="none"
@@ -86,12 +94,16 @@ if (initialCategory) {
       </svg>
       <input
         id="article-search-input"
+        name="query"
         type="search"
         placeholder={isEn ? 'Search articles...' : 'Cari artikel...'}
         aria-label={isEn ? 'Search articles' : 'Cari artikel'}
+        toolparamdescription={isEn
+          ? 'Keyword to match against article title, excerpt, category, or tags.'
+          : 'Kata kunci untuk dicocokkan dengan judul, ringkasan, kategori, atau tag artikel.'}
         class="w-full pl-8 pr-3 py-1.5 rounded-md bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 text-xs text-neutral-900 dark:text-neutral-100 placeholder:text-neutral-400 dark:placeholder:text-neutral-500 focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-500 transition-colors"
       />
-    </div>
+    </form>
   )}
 </div>
 
@@ -107,6 +119,7 @@ if (initialCategory) {
         root.setAttribute('data-filter-initialized', 'true');
 
         const pills = Array.from(root.querySelectorAll('.filter-pill'));
+        const searchForm = root.querySelector('[data-article-search-form]');
         const searchInput = root.querySelector('#article-search-input');
         const emptyEl = document.getElementById(`${targetId}-empty`);
         const loadMoreBtn = document.getElementById(`${targetId}-load-more`);
@@ -200,6 +213,12 @@ if (initialCategory) {
           });
         });
 
+        searchForm?.addEventListener('submit', (e) => {
+          e.preventDefault();
+          currentQuery = String(searchInput?.value || '').trim().toLowerCase();
+          applyFilters();
+        });
+
         searchInput?.addEventListener('input', (e) => {
           currentQuery = String(e.target?.value || '').trim().toLowerCase();
           applyFilters();
@@ -207,6 +226,87 @@ if (initialCategory) {
 
         if (!currentMatch.includes('*')) {
           applyFilters();
+        }
+
+        if (
+          typeof navigator !== 'undefined' &&
+          navigator.modelContext &&
+          typeof navigator.modelContext.registerTool === 'function' &&
+          !window.__articleWebMcpRegistered
+        ) {
+          window.__articleWebMcpRegistered = true;
+
+          const getVisibleSummary = () =>
+            Array.from(container.querySelectorAll('[data-article-item]:not(.hidden)'))
+              .map((el) => {
+                const link = el.querySelector('a[href]');
+                const title = el.querySelector('h2, h3')?.textContent?.trim() || '';
+                return {
+                  title,
+                  category: el.getAttribute('data-category') || '',
+                  url: link ? link.getAttribute('href') : '',
+                };
+              });
+
+          try {
+            navigator.modelContext.registerTool({
+              name: 'search_articles',
+              description: 'Search and filter published articles by keyword.',
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  query: {
+                    type: 'string',
+                    description: 'Keyword to match against article title, excerpt, category, or tags.',
+                  },
+                },
+                required: ['query'],
+              },
+              execute: async (args) => {
+                const q = String(args?.query || '').trim();
+                if (searchInput) searchInput.value = q;
+                currentQuery = q.toLowerCase();
+                applyFilters();
+                return {
+                  content: [
+                    {
+                      type: 'text',
+                      text: JSON.stringify({ query: q, results: getVisibleSummary() }),
+                    },
+                  ],
+                };
+              },
+            });
+
+            navigator.modelContext.registerTool({
+              name: 'filter_articles_by_category',
+              description: 'Filter published articles by category.',
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  category: {
+                    type: 'string',
+                    enum: ['all', 'Digital Marketing', 'AI Updates', 'SEO & GEO', 'Web Dev', 'Tech'],
+                    description: 'Category key to filter articles.',
+                  },
+                },
+                required: ['category'],
+              },
+              execute: async (args) => {
+                const key = String(args?.category || 'all');
+                const pill = pills.find((p) => p.getAttribute('data-filter-key') === key) || pills[0];
+                if (pill) pill.click();
+                return {
+                  content: [
+                    {
+                      type: 'text',
+                      text: JSON.stringify({ category: key, results: getVisibleSummary() }),
+                    },
+                  ],
+                };
+              },
+            });
+          } catch {}
         }
       });
     }
