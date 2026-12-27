@@ -288,10 +288,15 @@ const articleSchemas = [
                 aria-label={isEn ? 'Photo Gallery' : 'Galeri Foto'}
                 class="rounded-lg bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 p-5 space-y-4"
               >
-                <div class="flex items-center justify-between">
-                  <h2 class="font-mono text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-                    {isEn ? 'Photo Gallery' : 'Galeri Foto'}
-                  </h2>
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5">
+                    <h2 class="font-mono text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                      {isEn ? 'Photo Gallery' : 'Galeri Foto'}
+                    </h2>
+                    <span class="hidden sm:inline font-mono text-[11px] text-neutral-400 dark:text-neutral-500">
+                      · {isEn ? 'Click image to enlarge' : 'Klik gambar untuk memperbesar'}
+                    </span>
+                  </div>
                   {galleryImages.length > 1 && (
                     <div class="flex items-center gap-2">
                       <span id="gallery-counter" class="font-mono text-xs text-neutral-500 dark:text-neutral-400 tabular-nums">
@@ -319,12 +324,22 @@ const articleSchemas = [
 
                 {galleryImages.length === 1 ? (
                   <figure class="rounded-md overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900">
-                    <img
-                      src={galleryImages[0]}
-                      alt={`${article.title} — 1`}
-                      loading="lazy"
-                      class="w-full max-h-[440px] object-cover"
-                    />
+                    <button
+                      type="button"
+                      data-lightbox-index={0}
+                      aria-label={`${isEn ? 'Enlarge photo' : 'Perbesar foto'} 1`}
+                      class="gallery-lightbox-trigger group relative block w-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                    >
+                      <img
+                        src={galleryImages[0]}
+                        alt={`${article.title} — 1`}
+                        loading="lazy"
+                        class="w-full max-h-[440px] object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+                      />
+                      <span class="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded bg-neutral-950/75 text-white font-mono text-[11px] opacity-0 group-hover:opacity-100 transition-opacity">
+                        {isEn ? 'View full size' : 'Lihat penuh'}
+                      </span>
+                    </button>
                   </figure>
                 ) : (
                   <>
@@ -334,12 +349,22 @@ const articleSchemas = [
                     >
                       {galleryImages.map((imgUrl, idx) => (
                         <figure class="w-full shrink-0 snap-center">
-                          <img
-                            src={imgUrl}
-                            alt={`${article.title} — ${idx + 1}`}
-                            loading="lazy"
-                            class="w-full h-[260px] sm:h-[360px] object-cover"
-                          />
+                          <button
+                            type="button"
+                            data-lightbox-index={idx}
+                            aria-label={`${isEn ? 'Enlarge photo' : 'Perbesar foto'} ${idx + 1}`}
+                            class="gallery-lightbox-trigger group relative block w-full cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                          >
+                            <img
+                              src={imgUrl}
+                              alt={`${article.title} — ${idx + 1}`}
+                              loading="lazy"
+                              class="w-full h-[260px] sm:h-[360px] object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+                            />
+                            <span class="pointer-events-none absolute bottom-3 right-3 px-2.5 py-1 rounded bg-neutral-950/75 text-white font-mono text-[11px] opacity-0 group-hover:opacity-100 transition-opacity">
+                              {isEn ? 'View full size' : 'Lihat penuh'}
+                            </span>
+                          </button>
                         </figure>
                       ))}
                     </div>
@@ -409,7 +434,64 @@ const articleSchemas = [
 
     <Footer lang={lang} />
 
-    <script is:inline define:vars={{ isEn }}>
+    {galleryImages.length > 0 && (
+      <div
+        id="article-lightbox-modal"
+        class="fixed inset-0 z-50 hidden bg-neutral-950/90 backdrop-blur-xs flex items-center justify-center p-4 md:p-8"
+        role="dialog"
+        aria-modal="true"
+        aria-label={isEn ? 'Photo preview' : 'Pratinjau foto'}
+      >
+        <button
+          id="article-lightbox-close"
+          type="button"
+          aria-label={isEn ? 'Close preview' : 'Tutup pratinjau'}
+          class="absolute top-4 right-4 z-10 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center cursor-pointer transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+
+        {galleryImages.length > 1 && (
+          <>
+            <button
+              id="article-lightbox-prev"
+              type="button"
+              aria-label={isEn ? 'Previous photo' : 'Foto sebelumnya'}
+              class="absolute left-3 md:left-6 z-10 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center text-xl cursor-pointer transition-colors"
+            >
+              ‹
+            </button>
+            <button
+              id="article-lightbox-next"
+              type="button"
+              aria-label={isEn ? 'Next photo' : 'Foto berikutnya'}
+              class="absolute right-3 md:right-6 z-10 w-10 h-10 rounded-full bg-white/15 hover:bg-white/30 text-white flex items-center justify-center text-xl cursor-pointer transition-colors"
+            >
+              ›
+            </button>
+          </>
+        )}
+
+        <div class="max-w-5xl w-full flex flex-col items-center gap-3 pointer-events-none">
+          <img
+            id="article-lightbox-img"
+            src=""
+            alt=""
+            class="max-h-[82vh] w-auto max-w-full rounded-lg shadow-2xl border border-white/10 object-contain pointer-events-auto"
+          />
+          <div class="flex items-center gap-3 text-xs text-neutral-200 font-mono">
+            {galleryImages.length > 1 && (
+              <span id="article-lightbox-counter" class="tabular-nums"></span>
+            )}
+            <span id="article-lightbox-caption" class="text-neutral-300"></span>
+          </div>
+        </div>
+      </div>
+    )}
+
+    <script is:inline define:vars={{ isEn, galleryImages, articleTitle: article.title }}>
       (() => {
         // 1. Reading Progress Bar
         const progressEl = document.getElementById('reading-progress');
@@ -572,6 +654,74 @@ const articleSchemas = [
             },
             { passive: true }
           );
+        }
+
+        // 7. Gallery Lightbox Modal
+        const lightboxModal = document.getElementById('article-lightbox-modal');
+        const lightboxImg = document.getElementById('article-lightbox-img');
+        const lightboxCounter = document.getElementById('article-lightbox-counter');
+        const lightboxCaption = document.getElementById('article-lightbox-caption');
+        const lightboxClose = document.getElementById('article-lightbox-close');
+        const lightboxPrev = document.getElementById('article-lightbox-prev');
+        const lightboxNext = document.getElementById('article-lightbox-next');
+        const lightboxTriggers = document.querySelectorAll('.gallery-lightbox-trigger');
+
+        if (lightboxModal && lightboxImg && Array.isArray(galleryImages) && galleryImages.length > 0) {
+          let lightboxIndex = 0;
+
+          function renderLightbox(index) {
+            const total = galleryImages.length;
+            lightboxIndex = ((index % total) + total) % total;
+            lightboxImg.src = galleryImages[lightboxIndex];
+            lightboxImg.alt = `${articleTitle} — ${lightboxIndex + 1}`;
+            if (lightboxCounter) {
+              lightboxCounter.textContent = `${lightboxIndex + 1} / ${total}`;
+            }
+            if (lightboxCaption) {
+              lightboxCaption.textContent = articleTitle;
+            }
+          }
+
+          function openLightbox(index) {
+            renderLightbox(index);
+            lightboxModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+          }
+
+          function closeLightbox() {
+            lightboxModal.classList.add('hidden');
+            document.body.style.overflow = '';
+          }
+
+          lightboxTriggers.forEach((trigger) => {
+            trigger.addEventListener('click', () => {
+              const idx = Number(trigger.getAttribute('data-lightbox-index') || 0);
+              openLightbox(idx);
+            });
+          });
+
+          lightboxClose?.addEventListener('click', closeLightbox);
+          lightboxPrev?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            renderLightbox(lightboxIndex - 1);
+          });
+          lightboxNext?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            renderLightbox(lightboxIndex + 1);
+          });
+
+          lightboxModal.addEventListener('click', (e) => {
+            if (e.target === lightboxModal) closeLightbox();
+          });
+
+          window.addEventListener('keydown', (e) => {
+            if (lightboxModal.classList.contains('hidden')) return;
+            if (e.key === 'Escape') closeLightbox();
+            if (galleryImages.length > 1) {
+              if (e.key === 'ArrowLeft') renderLightbox(lightboxIndex - 1);
+              if (e.key === 'ArrowRight') renderLightbox(lightboxIndex + 1);
+            }
+          });
         }
       })();
     </script>
