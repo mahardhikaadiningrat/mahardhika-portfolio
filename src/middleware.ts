@@ -27,6 +27,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
       "font-src 'self' https://fonts.gstatic.com",
       // Koneksi ke Neon DB (via API route server-side, tidak dari browser), Gemini API, & GA4/GTM
       "connect-src 'self' https://www.googletagmanager.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com",
+      // Iframe embed untuk YouTube Shorts & Instagram Reels
+      "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com https://www.instagram.com",
       // Frame: tidak diizinkan
       "frame-ancestors 'none'",
       // Object: tidak diizinkan
