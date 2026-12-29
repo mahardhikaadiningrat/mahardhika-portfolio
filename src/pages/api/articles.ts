@@ -52,6 +52,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
       tags,
       cover_image,
       gallery_images,
+      reel_video_url,
       reading_time_min,
       is_featured,
       status,
@@ -77,6 +78,10 @@ export const POST: APIRoute = async ({ request, cookies }) => {
     const cleanGalleryImages = Array.isArray(gallery_images)
       ? gallery_images.map((u: unknown) => String(u).trim()).filter(Boolean)
       : [];
+    const cleanReelVideoUrl =
+      typeof reel_video_url === 'string' && reel_video_url.trim()
+        ? reel_video_url.trim()
+        : null;
     const cleanStatus = status === 'draft' ? 'draft' : 'published';
     const cleanReadingTime =
       typeof reading_time_min === 'number' && reading_time_min > 0
@@ -95,6 +100,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           tags = ${cleanTags},
           cover_image = ${cover_image || null},
           gallery_images = ${cleanGalleryImages},
+          reel_video_url = ${cleanReelVideoUrl},
           reading_time_min = ${cleanReadingTime},
           is_featured = ${Boolean(is_featured)},
           status = ${cleanStatus},
@@ -113,6 +119,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           tags,
           cover_image,
           gallery_images,
+          reel_video_url,
           reading_time_min,
           is_featured,
           status
@@ -126,6 +133,7 @@ export const POST: APIRoute = async ({ request, cookies }) => {
           ${cleanTags},
           ${cover_image || null},
           ${cleanGalleryImages},
+          ${cleanReelVideoUrl},
           ${cleanReadingTime},
           ${Boolean(is_featured)},
           ${cleanStatus}

@@ -313,6 +313,21 @@ const studies = isAuthenticated
                 <div id="article-gallery-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 empty:hidden"></div>
               </div>
 
+              <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                <label for="article-reel-url" class="block text-xs font-bold text-slate-800">
+                  Video Reels / Shorts URL (Opsional — 9:16 Embed)
+                </label>
+                <input
+                  id="article-reel-url"
+                  type="url"
+                  placeholder="https://www.instagram.com/reel/... atau https://www.youtube.com/shorts/..."
+                  class="w-full px-3 py-2 rounded-lg border border-slate-200 text-xs bg-white"
+                />
+                <p class="text-[11px] text-slate-500">
+                  Mendukung tautan Instagram Reels / Post atau YouTube Shorts. Ditampilkan dalam ukuran vertikal 9:16 di halaman detail artikel.
+                </p>
+              </div>
+
               <button
                 type="submit"
                 id="save-article-btn"
@@ -1083,6 +1098,11 @@ const studies = isAuthenticated
               galleryUrls = data.gallery_images.map((u) => String(u).trim()).filter(Boolean);
               renderGalleryPreview();
             }
+
+            const reelInput = document.getElementById('article-reel-url');
+            if (reelInput && data.reel_video_url) {
+              reelInput.value = String(data.reel_video_url).trim();
+            }
           }
 
           toggleJsonPasteBtn?.addEventListener('click', () => {
@@ -1136,6 +1156,8 @@ const studies = isAuthenticated
               renderCoverPreview();
               galleryUrls = Array.isArray(a.gallery_images) ? [...a.gallery_images] : [];
               renderGalleryPreview();
+              const reelInput = document.getElementById('article-reel-url');
+              if (reelInput) reelInput.value = a.reel_video_url || '';
               window.scrollTo({ top: 0, behavior: 'smooth' });
             });
           });
@@ -1158,6 +1180,7 @@ const studies = isAuthenticated
               content: document.getElementById('article-content').value,
               cover_image: articleCoverUrl.value.trim() || null,
               gallery_images: galleryUrls,
+              reel_video_url: document.getElementById('article-reel-url')?.value.trim() || null,
             };
 
             const res = await fetch('/api/articles', {

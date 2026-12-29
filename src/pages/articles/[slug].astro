@@ -11,6 +11,7 @@ import {
   getArticleBySlug,
   getCategoryLabel,
   getPublishedArticles,
+  parseReelEmbedUrl,
   renderArticleWithToc,
 } from '../../lib/articles';
 
@@ -33,6 +34,7 @@ const hasToc = headings.length > 0;
 const galleryImages = Array.isArray(rawArticle.gallery_images)
   ? rawArticle.gallery_images.map((u: string) => String(u).trim()).filter(Boolean)
   : [];
+const reelEmbed = parseReelEmbedUrl(rawArticle.reel_video_url);
 
 const sameCategory = await getPublishedArticles(article.category);
 const fallbackArticles = sameCategory.length < 4 ? await getPublishedArticles() : [];
@@ -282,6 +284,49 @@ const articleSchemas = [
               class="prose-editorial transition-all"
               set:html={contentHtml}
             />
+
+            {reelEmbed && (
+              <section
+                aria-label={isEn ? 'Article Video (Reels)' : 'Video Artikel (Reels)'}
+                class="rounded-lg bg-white dark:bg-[#111111] border border-neutral-200 dark:border-neutral-800 p-5 space-y-4"
+              >
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5">
+                    <h2 class="font-mono text-[11px] font-medium uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                      {isEn ? 'Video Highlight' : 'Video Artikel'}
+                    </h2>
+                    <span class="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25 font-mono text-[10px] font-medium">
+                      {reelEmbed.provider === 'instagram' ? 'Instagram Reels' : 'YouTube Shorts'}
+                    </span>
+                  </div>
+                  <a
+                    href={reelEmbed.originalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-mono text-[11px] text-neutral-500 dark:text-neutral-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
+                  >
+                    {reelEmbed.provider === 'instagram'
+                      ? isEn
+                        ? 'Open on Instagram ↗'
+                        : 'Buka di Instagram ↗'
+                      : isEn
+                        ? 'Open on YouTube ↗'
+                        : 'Buka di YouTube ↗'}
+                  </a>
+                </div>
+
+                <div class="w-full max-w-[340px] mx-auto aspect-[9/16] rounded-lg overflow-hidden border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-900">
+                  <iframe
+                    src={reelEmbed.embedUrl}
+                    title={`${article.title} — ${reelEmbed.provider === 'instagram' ? 'Instagram Reels' : 'YouTube Shorts'}`}
+                    class="w-full h-full border-0"
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                    allowfullscreen
+                  ></iframe>
+                </div>
+              </section>
+            )}
 
             {galleryImages.length > 0 && (
               <section

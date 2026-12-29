@@ -22,6 +22,7 @@ export interface ArticleRecord {
   tags: string[];
   cover_image: string | null;
   gallery_images?: string[];
+  reel_video_url?: string | null;
   reading_time_min: number;
   is_featured: boolean;
   status: 'draft' | 'published';
@@ -50,6 +51,7 @@ export async function ensureArticlesTable(): Promise<void> {
       tags TEXT[] DEFAULT '{}',
       cover_image TEXT,
       gallery_images TEXT[] DEFAULT '{}',
+      reel_video_url TEXT,
       reading_time_min INT DEFAULT 5,
       is_featured BOOLEAN DEFAULT false,
       status TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('draft', 'published')),
@@ -60,6 +62,7 @@ export async function ensureArticlesTable(): Promise<void> {
     )
   `;
   await sql`ALTER TABLE articles ADD COLUMN IF NOT EXISTS gallery_images TEXT[] DEFAULT '{}'`;
+  await sql`ALTER TABLE articles ADD COLUMN IF NOT EXISTS reel_video_url TEXT`;
   await sql`ALTER TABLE articles DROP CONSTRAINT IF EXISTS articles_category_check`;
   await sql`
     ALTER TABLE articles ADD CONSTRAINT articles_category_check
@@ -361,6 +364,64 @@ export function renderArticleWithToc(raw: string): { html: string; headings: Art
 
   closeList();
   return { html: html.join('\n'), headings };
+}
+
+export interface ReelEmbedInfo {
+  provider: 'instagram' | 'youtube';
+  embedUrl: string;
+  originalUrl: string;
+}
+
+export function parseReelEmbedUrl(rawUrl: string | null | undefined): ReelEmbedInfo | null {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return null;
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return null;
+  }
+
+  const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+
+  if (host === 'instagram.com') {
+    const match = parsed.pathname.match(/^\/(reel|reels|p)\/([A-Za-z0-9_-]+)/);
+    if (!match) return null;
+    const type = match[1] === 'p' ? 'p' : 'reel';
+    const code = match[2];
+    return {
+      provider: 'instagram',
+      embedUrl: `https://www.instagram.com/${type}/${code}/embed/`,
+      originalUrl: trimmed,
+    };
+  }
+
+  if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtu.be') {
+    let videoId = '';
+    if (host === 'youtu.be') {
+      videoId = parsed.pathname.replace(/^\/+/, '').split('/')[0] || '';
+    } else if (parsed.pathname.startsWith('/shorts/')) {
+      videoId = parsed.pathname.split('/')[2] || '';
+    } else if (parsed.pathname.startsWith('/embed/')) {
+      videoId = parsed.pathname.split('/')[2] || '';
+    } else if (parsed.pathname === '/watch') {
+      videoId = parsed.searchParams.get('v') || '';
+    }
+
+    if (!/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) return null;
+    return {
+      provider: 'youtube',
+      embedUrl: `https://www.youtube.com/embed/${videoId}?rel=0`,
+      originalUrl: trimmed,
+    };
+  }
+
+  return null;
 }
 
 export function renderArticleContent(raw: string): string {
